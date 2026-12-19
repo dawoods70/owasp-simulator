@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OWASP attack simulator</title>
-<meta name="claude:search" content="An interactive cyber security training site with live, browser-only simulations of every OWASP Top 10:2025 risk, such as SQL injection, XSS, broken access control and brute force, where the learner launches the attack and sees it succeed. It also has an animated OSI model explainer showing the attacks at each of the seven layers, like ARP spoofing, SYN floods and SSL stripping. Styled like a dark NASA mission control console. Also known as a hacking lab, security awareness trainer or cyber range.">
+<meta name="claude:search" content="An interactive cyber security training site with live, browser-only simulations of every OWASP Top 10:2025 risk, such as SQL injection, XSS, broken access control and brute force, laid out as step-by-step lessons with a course sidebar, a live lab and a step card, where the learner launches the attack and sees it succeed. It also has an animated OSI model explainer showing the attacks at each of the seven layers, like ARP spoofing, SYN floods and SSL stripping. Styled like a dark NASA mission control console. Also known as a hacking lab, security awareness trainer or cyber range.">
 <meta name="author" content="Dawood Alnasseri">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -99,7 +99,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);font-size:14px}
 .steps li b{color:#fff}
 .obj{margin-top:14px;padding:12px;border-radius:10px;background:rgba(252,61,33,.1);border:1px solid rgba(252,61,33,.45);font-size:15px}
 .obj b{color:var(--red)}
-.stage{position:relative;background:#050a1a;border:1px solid var(--line);border-radius:14px;padding:16px;min-height:380px}
+.stage{container-type:inline-size;position:relative;background:#050a1a;border:1px solid var(--line);border-radius:14px;padding:16px;min-height:380px}
 .after{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:18px}
 @media(max-width:760px){.after{grid-template-columns:1fr}}
 .after ul{margin:0;padding-left:20px;color:var(--dim);font-size:15px}
@@ -139,7 +139,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);font-size:14px}
 .sql .k{color:var(--sky)}
 .lbl{font-size:13px;color:var(--dim);margin:12px 0 4px;display:block}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
-@media(max-width:700px){.two{grid-template-columns:1fr}}
+@container (max-width:640px){.two{grid-template-columns:1fr}}
 .res{margin-top:12px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:15px}
 .res.bad{border-color:var(--red);background:rgba(252,61,33,.1)}
 .res.good{border-color:var(--ok);background:rgba(110,231,183,.08)}
@@ -215,6 +215,93 @@ footer{border-top:1px solid var(--line);color:var(--dim);font-size:14px}
 .slog div.win{border-left-color:var(--red);background:rgba(252,61,33,.14);color:#fff;font-weight:600}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
+
+/* ---------- lesson shell (course sidebar, step card, step bar) ---------- */
+#menu{display:none;width:44px;height:44px;padding:0;justify-content:center;flex:none}
+.shell{display:grid;grid-template-columns:280px minmax(0,1fr);align-items:start}
+#side{position:sticky;top:61px;height:calc(100vh - 61px);overflow:auto;border-inline-end:1px solid var(--line);background:rgba(4,8,20,.88);padding:16px 12px;display:flex;flex-direction:column;gap:10px}
+#side .ov{display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 10px;border-radius:8px;color:var(--dim);text-decoration:none;font-weight:600}
+#side .ov:hover,#side .ov.on{background:var(--panel2);color:#fff}
+.shd{display:flex;justify-content:space-between;align-items:baseline;padding:4px 10px 0}
+.shd b{font:700 18px var(--hf);color:#fff}.shd span{font-size:13px;color:var(--dim)}
+#q{width:100%;min-height:42px;font-family:var(--bf)}
+#slist{flex:1}
+#slist details{margin-bottom:6px}
+#slist summary{display:flex;justify-content:space-between;gap:8px;align-items:center;min-height:42px;padding:6px 10px;border-radius:8px;cursor:pointer;font-weight:700;color:var(--sky);list-style:none}
+#slist summary::-webkit-details-marker{display:none}
+#slist summary::before{content:'\25B8';color:var(--dim);transition:transform .2s}
+#slist details[open] summary::before{transform:rotate(90deg)}
+html[dir=rtl] #slist summary::before{content:'\25C2'}
+html[dir=rtl] #slist details[open] summary::before{transform:rotate(-90deg)}
+#slist summary .t{flex:1}
+#slist .cnt{font-size:13px;color:var(--dim);font-weight:500}
+.li{display:flex;gap:10px;align-items:center;min-height:38px;padding:6px 10px;margin-inline-start:14px;border-radius:8px;color:var(--dim);text-decoration:none;font-size:14.5px;line-height:1.3}
+.li i{width:12px;height:12px;border-radius:50%;border:2px solid #3b5aa5;flex:none}
+.li.ok i{background:var(--ok);border-color:var(--ok)}
+.li:hover{background:var(--panel);color:#fff}
+.li.on{background:rgba(252,61,33,.16);color:#fff;font-weight:600}
+.li.on i{border-color:var(--red)}
+.sprog{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-size:14px}
+.sprog .pbar{flex:1;width:auto}
+.sprog b{font-weight:600;color:var(--ink);white-space:nowrap}
+#scrim{display:none}
+.les{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:18px;padding:20px clamp(12px,2vw,24px) 0}
+.lhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.lhead h1{font-size:clamp(26px,3.2vw,40px);margin-bottom:6px}
+.lhead p{margin:0;color:var(--dim);max-width:44em}
+.lchips{display:flex;gap:6px;flex-wrap:wrap}
+.lright{display:grid;gap:14px;align-content:start;position:sticky;top:80px}
+.scard{padding:20px}
+.scard .top,.learn .top{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--dim);font-size:14px;margin-bottom:10px}
+.scard h2{font-size:24px;margin-bottom:10px}
+.scard p,.scard li{font-size:15.5px}
+.tagk{padding:3px 12px;border-radius:99px;background:rgba(252,61,33,.15);color:#ffb4a6;font-size:13px;font-weight:600}
+.insight{margin-top:10px;padding:12px 14px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);font-size:15px;color:var(--dim)}
+.insight b{color:#fff}
+.insight.def{border-color:#2b5fc4}
+.scard .ul{margin:0;padding-inline-start:20px;color:var(--dim)}
+.scard .ul li{margin-bottom:6px}.scard .ul b{color:#fff}
+.scard .facts{grid-template-columns:1fr}
+.learn .top b{color:#fff;font:700 16px var(--hf)}
+.chk{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.chk button{display:flex;gap:10px;align-items:flex-start;width:100%;min-height:38px;padding:7px 6px;border:0;border-radius:8px;background:none;color:var(--dim);text-align:start;font-size:14.5px;line-height:1.35}
+.chk button::before{content:'';width:16px;height:16px;margin-top:1px;border-radius:50%;border:2px solid #3b5aa5;flex:none}
+.chk li.y button{color:var(--ink)}
+.chk li.y button::before{background:var(--red) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2.2'/%3E%3C/svg%3E") center/100% no-repeat;border-color:var(--red)}
+.chk li.cur button{background:var(--panel2);color:#fff}
+.chk button:hover{background:var(--panel)}
+.bbar{position:sticky;bottom:0;z-index:15;margin:20px clamp(12px,2vw,24px) 0;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:16px 16px 0 0;background:rgba(8,14,34,.96);border:1px solid var(--line);border-bottom:0;backdrop-filter:blur(8px)}
+.binfo{display:flex;align-items:center;gap:12px;min-width:0;flex:0 1 300px}
+.binfo .ico{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;background:var(--panel2);border:1px solid var(--line);font:800 14px var(--hf);color:var(--sky);flex:none}
+.binfo small{display:block;color:var(--dim);font-size:13px}
+.binfo b{display:block;color:#fff;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pills{display:flex;gap:6px;flex:1;justify-content:center;flex-wrap:wrap}
+.pills button{min-width:44px;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--dim);font-weight:600;font-size:15px}
+.pills button.seen{background:rgba(252,61,33,.14);border-color:rgba(252,61,33,.4);color:#ffb4a6}
+.pills button.on{background:var(--red);border-color:var(--red);color:#fff;padding:0 14px}
+.pills button.on em{font-style:normal;margin-inline-start:6px}
+.bnav{display:flex;gap:8px;flex:none}
+.bnav .btn{min-width:44px;justify-content:center}
+.tower{display:grid;gap:6px;max-width:640px;margin:8px auto 0}
+.tower a{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:12px;min-height:52px;padding:8px 16px;border-radius:12px;background:linear-gradient(90deg,var(--panel2),var(--panel));border:1px solid var(--line);color:#fff;text-decoration:none;font-weight:600;transition:transform .2s}
+.tower a .n{font:800 22px var(--hf);color:var(--sky)}
+.tower a small{color:var(--dim);font-weight:400}
+.tower a:hover{border-color:var(--sky)}
+.tower a.me{background:linear-gradient(90deg,var(--red),#b3260f);border-color:var(--red);transform:scale(1.03);box-shadow:0 10px 30px rgba(252,61,33,.25)}
+.tower a.me .n,.tower a.me small{color:#fff}
+.osicap{text-align:center;color:var(--dim);font-size:14px;margin:14px 0 4px}
+@media(max-width:1180px){.les{grid-template-columns:1fr}.lright{position:static;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}}
+@media(max-width:960px){
+ #menu{display:inline-flex}
+ .shell{grid-template-columns:1fr}
+ #side{position:fixed;top:0;bottom:0;left:0;height:auto;background:#050a18;width:min(310px,86vw);z-index:70;transform:translateX(-105%);transition:transform .25s}
+ html[dir=rtl] #side{left:auto;right:0;transform:translateX(105%)}
+ body.nav #side,html[dir=rtl] body.nav #side{transform:none}
+ body.nav #scrim{display:block;position:fixed;inset:0;z-index:65;background:rgba(0,0,0,.6)}
+ nav{display:none}
+}
+@media(max-width:700px){.binfo{display:none}.pills{justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.pills button{flex:none;min-width:40px;padding:0 8px}.pills button.on em{display:none}.hd{flex-wrap:nowrap;gap:10px}#prog{display:none}.logo{font-size:16px;min-width:0}.logo span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#langbtn{flex:none}.bbar{gap:8px;padding:8px 10px}.lright{grid-template-columns:1fr}}
+
 /* ---------- Arabic / RTL ---------- */
 #langbtn{min-height:40px;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:#fff;font:600 15px/1 'Noto Sans Arabic',Inter,system-ui,sans-serif;cursor:pointer}
 #langbtn:hover{border-color:var(--sky)}
@@ -244,12 +331,22 @@ html[dir=rtl] .ltr{direction:ltr;unicode-bidi:isolate;display:inline-block}
 <body>
 <canvas id="stars" aria-hidden="true"></canvas>
 <header><div class="hd">
+  <button type="button" id="menu" class="btn sm" aria-label="Course menu" aria-controls="side" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></button>
   <a class="logo" href="#home"><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="13" fill="#0b3d91"/><ellipse cx="20" cy="20" rx="19" ry="6.5" fill="none" stroke="#fc3d21" stroke-width="2.4" transform="rotate(-25 20 20)"/><circle cx="31" cy="12" r="2.4" fill="#fff"/></svg><span data-i18n="logo">Cyber Mission Control</span></a>
-  <nav><a href="#home" data-nav="home" data-i18n="navM">Missions</a><a href="#osi" data-nav="osi" data-i18n="navO">OSI model</a></nav>
-  <div id="prog"><span><b id="pdone">0</b>/10 <span data-i18n="progM">missions</span></span><span class="pbar"><i id="pfill"></i></span></div>
+  <nav><a href="#home" data-nav="home" data-i18n="navM">Missions</a><a href="#l7" data-nav="osi" data-i18n="navO">OSI model</a></nav>
+  <div id="prog"><span><b id="pdone">0</b>/17 <span data-i18n="progM">lessons</span></span><span class="pbar"><i id="pfill"></i></span></div>
   <button type="button" id="langbtn" lang="ar" aria-label="Switch language">العربية</button>
 </div></header>
 
+<div class="shell">
+<aside id="side" aria-label="Course">
+  <a class="ov" href="#home" id="ovlink"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="6"/><ellipse cx="12" cy="12" rx="11" ry="4" transform="rotate(-25 12 12)"/></svg><span data-i18n="overview">Overview</span></a>
+  <div class="shd"><b data-i18n="course">Course</b><span>17 <span data-i18n="lessons">lessons</span></span></div>
+  <input id="q" class="fld" type="search" placeholder="Search topics" aria-label="Search topics" autocomplete="off">
+  <div id="slist"></div>
+  <div class="sprog"><span data-i18n="progress">Progress</span><span class="pbar"><i id="sfill"></i></span><b id="sdone">0 / 17</b></div>
+</aside>
+<div id="scrim"></div>
 <main>
 <section class="view" id="v-home">
   <div class="band"><div class="wrap hero">
@@ -283,19 +380,19 @@ html[dir=rtl] .ltr{direction:ltr;unicode-bidi:isolate;display:inline-block}
   </div></footer>
 </section>
 
-<section class="view" id="v-lab"><div class="band"><div class="wrap" id="lab"></div></div></section>
-
-<section class="view" id="v-osi"><div class="band"><div class="wrap">
-  <div class="crumb"><a href="#home" data-i18n="navM">Missions</a><span>/</span><span data-i18n="navO">OSI model</span></div>
-  <h1 data-i18n="osiH">The OSI model, under attack</h1>
-  <p style="color:var(--dim);font-size:17px;max-width:48em" data-i18n="osiP">Data travels down seven layers on the sender, across the wire, and back up on the receiver. Each layer adds its own header, and each one can be abused. Pick a layer, pick an attack, then press Launch.</p>
-  <div class="osigrid" style="margin-top:20px">
-    <div class="stack7" id="stack7"></div>
-    <div id="osibody"></div>
+<section class="view" id="v-lesson">
+  <div class="les">
+    <div class="lcenter">
+      <div class="lhead"><div><h1 id="lt"></h1><p id="lsub"></p></div><div class="lchips" id="lchips"></div></div>
+      <div class="stage" id="stage"></div>
+    </div>
+    <div class="lright"><div class="card scard" id="scard" aria-live="polite"></div><div class="card learn" id="learn"></div></div>
   </div>
-</div></div></section>
-</main>
+  <div class="bbar" id="bbar"></div>
+</section>
 <div class="band" style="padding-block:18px;border-top:1px solid var(--line);font-size:14px;color:var(--dim)"><div class="wrap" style="display:flex;justify-content:space-between;gap:8px 20px;flex-wrap:wrap"><span><bdi dir="ltr">&copy; <span id="yr">2026</span> Dawood Alnasseri.</bdi> <span data-i18n="rights">All rights reserved.</span></span><span><span data-i18n="contact">Contact:</span> <a href="mailto:dawood.nasseri@outlook.com">dawood.nasseri@outlook.com</a></span></div></div>
+</main>
+</div>
 
 <div id="breach" role="dialog" aria-modal="true" aria-labelledby="bh">
   <div class="box">
@@ -320,7 +417,7 @@ try{const q=new URLSearchParams(location.search).get('lang');LANG=(q==='ar'||q==
 const tr=(en,ar)=>LANG==='ar'&&ar!=null?ar:en;
 const loc=(o,k)=>LANG==='ar'&&o.ar&&o.ar[k]!=null?o.ar[k]:o[k];
 const STATIC_AR={
- logo:'مركز عمليات المهام السيبرانية',navM:'المهام',navO:'نموذج OSI',progM:'مهام',
+ logo:'مركز عمليات المهام السيبرانية',navM:'المهام',navO:'نموذج OSI',progM:'دروس',course:'المساق',lessons:'درساً',progress:'التقدم',overview:'نظرة عامة',
  h1:'أطلق الهجوم. شاهده ينجح. تعلّم كيف تتصدى له.',
  lead:'عشر مهام عملية تغطي جميع مخاطر OWASP Top 10:2025، إضافة إلى نموذج OSI متحرك يعرض الهجمات التي تستهدف كل طبقة. كل هجوم يعمل داخل متصفحك ضد هدف محاكى، ليتمكن فريقك من التجربة بأمان تام.',
  startSql:'ابدأ بحقن SQL',exploreOsi:'استكشف نموذج OSI',pickSat:'اختر أي قمر صناعي لفتح مهمته.',
@@ -340,6 +437,7 @@ function applyLang(){
  H.lang=ar?'ar':'en';H.dir=ar?'rtl':'ltr';
  document.querySelectorAll('[data-i18n]').forEach(el=>{if(el.dataset.en==null)el.dataset.en=el.innerHTML;el.innerHTML=ar?(STATIC_AR[el.dataset.i18n]??el.dataset.en):el.dataset.en});
  const b=$('langbtn');b.textContent=ar?'English':'العربية';b.lang=ar?'en':'ar';b.setAttribute('aria-label',ar?'Switch to English':'التبديل إلى العربية');
+ $('q').placeholder=tr('Search topics','ابحث في المواضيع');$('q').setAttribute('aria-label',$('q').placeholder);$('menu').setAttribute('aria-label',tr('Course menu','قائمة المساق'));
  $('orbit').setAttribute('aria-label',tr('Orbital map of the ten OWASP missions around a planet labelled your network','خريطة مدارية للمهام العشر من OWASP حول كوكب يمثل شبكتك'));
 }
 
@@ -347,15 +445,15 @@ function applyLang(){
 let done={};
 try{done=JSON.parse(localStorage.getItem('cmc-progress')||'{}')}catch(e){done={}}
 function save(){try{localStorage.setItem('cmc-progress',JSON.stringify(done))}catch(e){}}
-function paintProg(){const n=MISSIONS.filter(m=>done[m.id]).length;$('pdone').textContent=n;$('pfill').style.width=(n*10)+'%'}
+function paintProg(){const n=LESSONS.filter(isDone).length,p=(n/LESSONS.length*100)+'%';$('pdone').textContent=n;$('pfill').style.width=p;$('sfill').style.width=p;$('sdone').textContent=n+' / '+LESSONS.length}
 
 /* ---------- breach dialog ---------- */
 let cur=null;
 function breach(msg,det){
-  if(cur){done[cur.id]=1;save();paintProg();renderGrid()}
+  if(cur){done[cur.id]=1;save();onProgress()}
   $('bmsg').textContent=msg;$('bdet').textContent=det||'';
-  const i=cur?MISSIONS.indexOf(cur):-1;
-  $('bnext').style.display=cur&&i<9?'':'none';
+  const i=curL?LESSONS.indexOf(curL):-1;
+  $('bnext').style.display=cur&&i<LESSONS.length-1?'':'none';
   $('bdef').style.display=cur?'':'none';
   $('breach').classList.add('on');$('bclose').focus();
 }
@@ -363,8 +461,8 @@ function closeB(){$('breach').classList.remove('on')}
 $('bclose').onclick=closeB;
 $('breach').addEventListener('click',e=>{if(e.target.id==='breach')closeB()});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeB()});
-$('bdef').onclick=()=>{closeB();const d=$('defcard');if(d){d.scrollIntoView({behavior:RM?'auto':'smooth'});d.classList.add('flash');setTimeout(()=>d.classList.remove('flash'),1400)}};
-$('bnext').onclick=()=>{closeB();const i=MISSIONS.indexOf(cur);if(i<9)location.hash=MISSIONS[i+1].id};
+$('bdef').onclick=()=>{closeB();if(curL&&curL.m){goStep(3);const d=$('scard');d.scrollIntoView({behavior:RM?'auto':'smooth',block:'nearest'});d.classList.add('flash');setTimeout(()=>d.classList.remove('flash'),1400)}};
+$('bnext').onclick=()=>{closeB();const i=LESSONS.indexOf(curL);if(i>=0&&i<LESSONS.length-1)location.hash=LESSONS[i+1].id};
 
 function tries(list,fn){return `<div class="tries"><span>${tr('Try:','جرّب:')}</span>${list.map((t,i)=>`<button type="button" data-t="${i}">${esc(t)}</button>`).join('')}</div>`}
 function bindTries(root,list,fn){root.querySelectorAll('.tries button').forEach(b=>b.onclick=()=>fn(list[+b.dataset.t]))}
@@ -912,45 +1010,95 @@ function drawOrbit(){
  s.querySelectorAll('.sat').forEach(g=>{g.onclick=()=>location.hash=g.dataset.id;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();location.hash=g.dataset.id}}});
 }
 function renderMini(){
-$('mini7').innerHTML=LAYERS.map(l=>`<a href="#osi" data-l="${l.n}">${l.n} \u00b7 ${loc(l,'name')}<span>${l.atk.map(a=>loc(a,'name')).slice(0,2).join(tr(', ','، '))}\u2026</span></a>`).join('');
-$('mini7').querySelectorAll('a').forEach(a=>a.onclick=()=>{osiL=+a.dataset.l;osiA=0});
+$('mini7').innerHTML=LAYERS.map(l=>`<a href="#l${l.n}">${l.n} \u00b7 ${loc(l,'name')}<span>${l.atk.map(a=>loc(a,'name')).slice(0,2).join(tr(', ','، '))}\u2026</span></a>`).join('');
 }
 
-/* ---------- lab page ---------- */
-function renderLab(m){
- cur=m;const i=MISSIONS.indexOf(m),prev=MISSIONS[i-1],next=MISSIONS[i+1];
- const ar=LANG==='ar',back=ar?'\u2192':'\u2190',fwd=ar?'\u2190':'\u2192';
- $('lab').innerHTML=`<div class="crumb"><a href="#home">${tr('Missions','المهام')}</a><span>/</span><span>${m.code}</span>${done[m.id]?`<span class="chip done">${tr('Breached \u2713','تم الاختراق \u2713')}</span>`:''}</div>
- <div class="labhead"><div class="big">${m.code}</div><div class="t"><h1>${loc(m,'name')}</h1><p>${loc(m,'lead')}</p></div></div>
- <div class="labgrid"><div class="card"><h3>${tr('How the attack works','كيف يعمل الهجوم')}</h3><ol class="steps">${loc(m,'how').map(s=>`<li>${s}</li>`).join('')}</ol><div class="obj"><b>${tr('Mission:','المهمة:')}</b> ${loc(m,'goal')}</div></div>
- <div class="stage" id="stage"></div></div>
- <div class="after"><div class="card def" id="defcard"><h3>${tr('How to stop it','كيف توقفه')}</h3><ul>${loc(m,'def').map(s=>`<li>${s}</li>`).join('')}</ul></div><div class="card soc"><h3>${tr('What the SOC should watch for','ما يجب أن يراقبه مركز العمليات الأمنية (SOC)')}</h3><ul>${loc(m,'soc').map(s=>`<li>${s}</li>`).join('')}</ul></div></div>
- <div class="pn">${prev?`<a class="btn" href="#${prev.id}">${back} ${prev.code} ${loc(prev,'name')}</a>`:'<span></span>'}${next?`<a class="btn blue" href="#${next.id}">${next.code} ${loc(next,'name')} ${fwd}</a>`:`<a class="btn blue" href="#osi">${tr('OSI model','نموذج OSI')} ${fwd}</a>`}</div>`;
- m.build($('stage'));
-}
+/* ---------- lessons: course sidebar, step card, step bar ---------- */
+const LESSONS=[...MISSIONS.map(m=>({id:m.id,m})),...LAYERS.map(L=>({id:'l'+L.n,L}))];
+const isDone=ls=>ls.m?!!done[ls.id]:ls.L.atk.every((a,i)=>done[ls.id+':'+i]);
+const lname=ls=>ls.m?ls.m.code+' '+loc(ls.m,'name'):ls.L.n+' \u00b7 '+loc(ls.L,'name');
+let curL=null,step=0,runId=0,STEPS=[];
 
-/* ---------- OSI page ---------- */
-let osiL=7,osiA=0,runId=0;
-function renderOSI(){
- $('stack7').innerHTML=LAYERS.map(l=>`<button type="button" data-l="${l.n}" class="${l.n===osiL?'on':''}"><span class="n">${l.n}</span><span>${loc(l,'name')}<small>${loc(l,'pdu')} \u00b7 ${l.atk.length} ${tr('attacks','هجمات')}</small></span></button>`).join('');
- $('stack7').querySelectorAll('button').forEach(b=>b.onclick=()=>{osiL=+b.dataset.l;osiA=0;runId++;renderOSI()});
- const L=LAYERS.find(l=>l.n===osiL),A=L.atk[osiA];
- $('osibody').innerHTML=`<div class="card"><h2 style="margin-bottom:6px">${tr('Layer','الطبقة')} ${L.n}: ${loc(L,'name')}</h2><p style="color:var(--dim);margin:0">${loc(L,'what')} <i>${loc(L,'analogy')}</i></p>
-  <div class="facts"><div><span>${tr('Data unit','وحدة البيانات')}</span><b>${loc(L,'pdu')}</b></div><div><span>${tr('Protocols','البروتوكولات')}</span><b>${loc(L,'proto')}</b></div><div><span>${tr('Devices','الأجهزة')}</span><b>${loc(L,'dev')}</b></div></div>
+function stepsFor(ls){
+ const ul=a=>`<ul class="ul">${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+ if(ls.m){const m=ls.m;return[
+  {k:tr('Concept','مفهوم'),t:loc(m,'name'),s:tr('The idea','الفكرة'),h:`<p>${loc(m,'lead')}</p><div class="insight"><b>${tr('Mission:','المهمة:')}</b> ${loc(m,'goal')}</div>`},
+  {k:tr('How it happens','كيف يحدث'),t:tr('How the attack works','كيف يعمل الهجوم'),s:tr('How it works','آلية العمل'),h:`<ol class="steps">${loc(m,'how').map(x=>`<li>${x}</li>`).join('')}</ol>`},
+  {k:tr('Attack','هجوم'),t:tr('Your turn: break in','دورك: اخترق الهدف'),s:tr('Attack','الهجوم'),brk:1,h:`<p>${loc(m,'goal')}</p><div class="insight">${tr('Attack the live target on this page. The Try buttons fill in working payloads, and a red alert confirms the breach.','هاجم الهدف الحي في هذه الصفحة. أزرار «جرّب» تملأ حمولات جاهزة، ويؤكد تنبيه أحمر نجاح الاختراق.')}</div><p style="margin:12px 0 0">${done[m.id]?`<span class="chip done">${tr('Breached \u2713','تم الاختراق \u2713')}</span>`:`<span class="chip">${tr('Not breached yet','لم يتم الاختراق بعد')}</span>`}</p>`},
+  {k:tr('Defend','دفاع'),t:tr('How to stop it','كيف توقفه'),s:tr('Defend','الدفاع'),h:ul(loc(m,'def'))},
+  {k:tr('Detect','كشف'),t:tr('What the SOC should watch for','ما يجب أن يراقبه مركز العمليات الأمنية (SOC)'),s:tr('Detect','الكشف'),h:ul(loc(m,'soc'))}]}
+ const L=ls.L;
+ return[{k:tr('Concept','مفهوم'),t:tr('What layer','ماذا تفعل الطبقة')+' '+L.n+' '+tr('does',''),s:tr('The layer','الطبقة'),h:`<p>${loc(L,'what')}</p><div class="insight"><b>${tr('Analogy:','تشبيه:')}</b> ${loc(L,'analogy')}</div><div class="facts"><div><span>${tr('Data unit','وحدة البيانات')}</span><b>${loc(L,'pdu')}</b></div><div><span>${tr('Protocols','البروتوكولات')}</span><b>${loc(L,'proto')}</b></div><div><span>${tr('Devices','الأجهزة')}</span><b>${loc(L,'dev')}</b></div></div>`},
+  ...L.atk.map((a,i)=>{const st=LANG==='ar'&&a.ar&&a.ar.steps?a.ar.steps:a.steps.map(x=>x[4]);
+   return{k:tr('Attack','هجوم'),t:loc(a,'name'),s:loc(a,'name'),atk:i,h:`<ol class="steps">${st.map(x=>`<li>${x}</li>`).join('')}</ol><div class="insight"><b>${tr('Outcome:','النتيجة:')}</b> ${loc(a,'result')}</div><div class="insight def"><b>${tr('Defence:','الدفاع:')}</b> ${loc(a,'defend')}</div>${a.lab?`<p style="margin:12px 0 0"><a class="btn sm" href="#${a.lab}">${tr('Try it hands-on in','جرّبه عملياً في')} ${a.lab.toUpperCase()}</a></p>`:''}`}})]
+}
+const ticked=(x,j)=>x.atk!=null?!!done[curL.id+':'+x.atk]:x.brk?!!done[curL.id]:j<=step;
+
+function renderSide(){
+ const q=$('q').value.trim().toLowerCase(),onLesson=$('v-lesson').classList.contains('on');
+ const grp=(title,arr)=>{const items=arr.filter(ls=>!q||lname(ls).toLowerCase().includes(q));if(!items.length)return '';
+  return `<details open><summary><span class="t">${title}</span><span class="cnt">${arr.filter(isDone).length}/${arr.length}</span></summary>${items.map(ls=>`<a href="#${ls.id}" class="li${onLesson&&curL===ls?' on':''}${isDone(ls)?' ok':''}"${onLesson&&curL===ls?' aria-current="page"':''}><i></i><span>${lname(ls)}</span></a>`).join('')}</details>`};
+ $('slist').innerHTML=grp('01. '+tr('OWASP Top 10:2025','OWASP Top 10:2025'),LESSONS.slice(0,10))+grp('02. '+tr('OSI model under attack','نموذج OSI تحت الهجوم'),LESSONS.slice(10))||`<p class="note" style="padding:0 10px">${tr('No topics match.','لا توجد مواضيع مطابقة.')}</p>`;
+ $('ovlink').classList.toggle('on',!onLesson);
+}
+$('q').oninput=renderSide;
+
+function renderLesson(ls,s){
+ const fresh=curL!==ls;curL=ls;cur=ls.m||null;
+ const L=ls.L,m=ls.m;
+ $('lt').textContent=m?m.code+' \u00b7 '+loc(m,'name'):tr('Layer','الطبقة')+' '+L.n+': '+loc(L,'name');
+ $('lsub').innerHTML=m?loc(m,'tag'):loc(L,'what');
+ if(fresh&&m){runId++;m.build($('stage'))}
+ goStep(s,fresh);
+}
+function goStep(s,fresh){
+ STEPS=stepsFor(curL);step=Math.max(0,Math.min(s,STEPS.length-1));
+ if(curL.L){runId++;osiStage(curL.L,STEPS[step])}
+ paintCard();paintLearn();paintBar();
+}
+function paintCard(){
+ const S=STEPS[step],ls=curL;
+ $('lchips').innerHTML=`<span class="chip">${ls.m?'OWASP Top 10:2025':tr('OSI model','نموذج OSI')}</span><span class="chip ${isDone(ls)?'done':''}">${isDone(ls)?tr('Complete \u2713','مكتمل \u2713'):tr('In progress','قيد التقدم')}</span>`;
+ $('scard').innerHTML=`<div class="top"><span>${tr('Step','الخطوة')} ${step+1} ${tr('of','من')} ${STEPS.length}</span><span class="tagk">${S.k}</span></div><h2>${S.t}</h2>${S.h}`;
+}
+function paintLearn(){
+ $('learn').innerHTML=`<div class="top"><b>${tr('You\u2019ll learn','ستتعلم')}</b><span>${STEPS.filter(ticked).length}/${STEPS.length}</span></div><ul class="chk">${STEPS.map((x,j)=>`<li class="${ticked(x,j)?'y':''}${j===step?' cur':''}"><button type="button" data-s="${j}">${x.t}</button></li>`).join('')}</ul>`;
+ $('learn').querySelectorAll('button').forEach(b=>b.onclick=()=>goStep(+b.dataset.s));
+}
+function paintBar(){
+ const i=LESSONS.indexOf(curL),ar=LANG==='ar',back=ar?'\u203a':'\u2039',fwd=ar?'\u2039':'\u203a',last=step===STEPS.length-1,nextL=LESSONS[i+1];
+ $('bbar').innerHTML=`<div class="binfo"><span class="ico">${curL.m?curL.m.code:'L'+curL.L.n}</span><div style="min-width:0"><small>${tr('Lesson','الدرس')} ${i+1} ${tr('of','من')} ${LESSONS.length}</small><b>${curL.m?loc(curL.m,'name'):loc(curL.L,'name')}</b></div></div>
+ <div class="pills" role="group" aria-label="${tr('Steps','الخطوات')}">${STEPS.map((x,j)=>`<button type="button" data-s="${j}" class="${j===step?'on':j<step?'seen':''}" aria-label="${tr('Step','الخطوة')} ${j+1}: ${esc(x.s)}"${j===step?' aria-current="step"':''}>${j+1}${j===step?`<em>${x.s}</em>`:''}</button>`).join('')}</div>
+ <div class="bnav"><button type="button" class="btn" id="bprev" aria-label="${tr('Previous','السابق')}" ${step===0&&i===0?'disabled':''}>${back}</button><button type="button" class="btn red" id="bnx">${last?(nextL?tr('Next lesson','الدرس التالي'):tr('Finish','إنهاء')):tr('Next','التالي')} ${fwd}</button></div>`;
+ $('bbar').querySelectorAll('.pills button').forEach(b=>b.onclick=()=>goStep(+b.dataset.s));
+ $('bprev').onclick=prevStep;$('bnx').onclick=nextStep;
+}
+function nextStep(){if(step<STEPS.length-1)goStep(step+1);else{const n=LESSONS[LESSONS.indexOf(curL)+1];location.hash=n?n.id:'home'}}
+function prevStep(){if(step>0)goStep(step-1);else{const p=LESSONS[LESSONS.indexOf(curL)-1];if(p)location.hash=p.id}}
+addEventListener('keydown',e=>{if(!$('v-lesson').classList.contains('on')||$('breach').classList.contains('on')||e.altKey||e.ctrlKey||e.metaKey)return;
+ if(/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))return;
+ const fwd=LANG==='ar'?'ArrowLeft':'ArrowRight',bk=LANG==='ar'?'ArrowRight':'ArrowLeft';
+ if(e.key===fwd){e.preventDefault();nextStep()}else if(e.key===bk){e.preventDefault();prevStep()}});
+function onProgress(){paintProg();renderSide();renderGrid();if(curL&&$('v-lesson').classList.contains('on')){paintCard();paintLearn()}}
+
+/* ---------- OSI stage ---------- */
+function osiStage(L,S){
+ if(S.atk==null){
+  $('stage').innerHTML=`<div class="tower">${LAYERS.map(l=>`<a href="#l${l.n}" class="${l.n===L.n?'me':''}"><span class="n">${l.n}</span><span>${loc(l,'name')}</span><small>${loc(l,'pdu')}</small></a>`).join('')}</div>
+  <p class="osicap">${tr('Data moves down these layers when sent and back up when received.','تنزل البيانات عبر هذه الطبقات عند الإرسال وتصعد عند الاستقبال.')}</p>
   <span class="lbl">${tr('What this layer adds to a web request (simplified)','ما تضيفه هذه الطبقة إلى طلب ويب (بشكل مبسط)')}</span>
-  <div class="encap">${L.n===1?`<span class="me">0100 1101 0110 1001 1100 0011 \u2026 ${tr('every header and the data, sent as signals','كل الترويسات والبيانات، تُرسل كإشارات')}</span>`:ENCAP.map(e=>`<span class="${e[1]===L.n?'me':''}">${tr(e[0],e[2])}</span>`).join('')}</div></div>
-  <div class="card" style="margin-top:14px"><h3>${tr('Attacks at layer','الهجمات على الطبقة')} ${L.n}</h3>
-  <div class="atklist">${L.atk.map((a,i)=>`<button type="button" data-a="${i}" class="${i===osiA?'on':''}">${loc(a,'name')}</button>`).join('')}</div>
-  <div class="net" id="net"><div class="wire"></div></div>
-  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn red" id="launch">${tr('Launch','إطلاق')} ${loc(A,'name')}</button>${A.lab?`<a class="btn" href="#${A.lab}">${tr('Try it hands-on in','جرّبه عملياً في')} ${A.lab.toUpperCase()}</a>`:''}</div>
-  <div class="slog" id="slog"><div>${tr('Press Launch to replay the attack step by step.','اضغط «إطلاق» لإعادة تشغيل الهجوم خطوة بخطوة.')}</div></div>
-  <div class="after" style="margin-top:14px"><div class="card def"><h3>${tr('Defence','الدفاع')}</h3><p style="margin:0;color:var(--dim)">${loc(A,'defend')}</p></div><div class="card soc"><h3>${tr('Outcome if it works','النتيجة إذا نجح')}</h3><p style="margin:0;color:var(--dim)">${loc(A,'result')}</p></div></div></div>`;
- $('osibody').querySelectorAll('.atklist button').forEach(b=>b.onclick=()=>{osiA=+b.dataset.a;runId++;renderOSI()});
+  <div class="encap">${L.n===1?`<span class="me">0100 1101 0110 1001 1100 0011 \u2026 ${tr('every header and the data, sent as signals','كل الترويسات والبيانات، تُرسل كإشارات')}</span>`:ENCAP.map(e=>`<span class="${e[1]===L.n?'me':''}">${tr(e[0],e[2])}</span>`).join('')}</div>
+  <p style="margin:14px 0 0"><button type="button" class="btn red" id="toatk">${tr('See the attacks on this layer','شاهد الهجمات على هذه الطبقة')}</button></p>`;
+  $('toatk').onclick=()=>goStep(1);return}
+ const A=L.atk[S.atk];
+ $('stage').innerHTML=`<div class="net" id="net"><div class="wire"></div></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn red" id="launch">${tr('Launch','إطلاق')} ${loc(A,'name')}</button></div>
+  <div class="slog" id="slog"><div>${tr('Press Launch to replay the attack step by step.','اضغط «إطلاق» لإعادة تشغيل الهجوم خطوة بخطوة.')}</div></div>`;
  const nodes=[...A.nodes];const pos=i=>nodes.length===2?(i?78:22):12+i*(76/(nodes.length-1));
  $('net').insertAdjacentHTML('beforeend',nodes.map((k,i)=>`<div class="node ${N[k][1]}" id="nd${i}" style="left:${pos(i)}%"><div class="ic">${iconFor(k)}</div><div class="nm">${tr(N[k][0],N[k][2])}</div></div>`).join('')+'<div class="plbl" id="plbl" hidden></div>');
- $('launch').onclick=()=>play(A,pos);
+ $('launch').onclick=()=>play(A,pos,curL.id+':'+S.atk);
 }
-async function play(A,pos){
+async function play(A,pos,key){
  const my=++runId,net=$('net'),log=$('slog'),lb=$('plbl');log.innerHTML='';$('launch').disabled=true;
  const ART=LANG==='ar'&&A.ar&&A.ar.steps;
  for(const[si,[f,t,label,bad,text0,burst]] of A.steps.entries()){const text=ART&&ART[si]?ART[si]:text0;
@@ -966,18 +1114,25 @@ async function play(A,pos){
  }
  if(my!==runId)return;
  log.insertAdjacentHTML('beforeend',`<div class="win">${tr('Attack successful:','نجح الهجوم:')} ${loc(A,'result')}</div>`);lb.hidden=true;$('launch').disabled=false;
+ done[key]=1;save();onProgress();
 }
+
+/* ---------- menu (phones) ---------- */
+const setNav=o=>{document.body.classList.toggle('nav',o);$('menu').setAttribute('aria-expanded',o)};
+$('menu').onclick=()=>setNav(!document.body.classList.contains('nav'));
+$('scrim').onclick=()=>setNav(false);
 
 /* ---------- router ---------- */
 function route(){
- const h=location.hash.slice(1)||'home';const m=MISSIONS.find(x=>x.id===h);
+ let h=location.hash.slice(1)||'home';if(h==='osi')h='l7';
+ const ls=LESSONS.find(x=>x.id===h);
  document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
- document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.nav===(m?'home':h)));
- runId++;
- if(m){$('v-lab').classList.add('on');renderLab(m);document.title=m.code+' '+loc(m,'name')+' \u00b7 '+tr('OWASP attack simulator','محاكي هجمات OWASP')}
- else if(h==='osi'){cur=null;$('v-osi').classList.add('on');renderOSI();document.title=tr('OSI model \u00b7 OWASP attack simulator','نموذج OSI \u00b7 محاكي هجمات OWASP')}
- else{cur=null;$('v-home').classList.add('on');renderGrid();document.title=tr('OWASP attack simulator','محاكي هجمات OWASP')}
- if(h!=='missions')scrollTo(0,0);
+ document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.nav===(ls?(ls.m?'home':'osi'):'home')));
+ runId++;setNav(false);
+ if(ls){$('v-lesson').classList.add('on');curL=null;renderLesson(ls,0);document.title=lname(ls)+' \u00b7 '+tr('OWASP attack simulator','محاكي هجمات OWASP')}
+ else{cur=null;curL=null;$('v-home').classList.add('on');renderGrid();document.title=tr('OWASP attack simulator','محاكي هجمات OWASP')}
+ renderSide();
+ scrollTo(0,0);
 }
 addEventListener('hashchange',route);
 
@@ -990,7 +1145,7 @@ function stars(){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;cv.width
 const starObs=new ResizeObserver(stars);starObs.observe(document.body);
 
 applyLang();renderMini();
-$('langbtn').onclick=()=>{LANG=LANG==='ar'?'en':'ar';try{localStorage.setItem('cmc-lang',LANG)}catch(e){}closeB();applyLang();renderMini();route()};
+$('langbtn').onclick=()=>{LANG=LANG==='ar'?'en':'ar';try{localStorage.setItem('cmc-lang',LANG)}catch(e){}closeB();applyLang();renderMini();const ls=curL,st=step;route();if(ls&&ls===curL&&st)goStep(st)};
 paintProg();route();
 }
 </script>
